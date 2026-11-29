@@ -1,0 +1,857 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Lt}{L^2}
+\newcommand{\calO}{\mathcal{O}}
+\newcommand{\calA}{\mathcal{A}}
+\newcommand{\calC}{\mathcal{C}}
+\newcommand{\calV}{\mathcal{V}}
+\newcommand{\calW}{\mathcal{W}}
+\newcommand{\calK}{\mathcal{K}}
+\newcommand{\calJ}{\mathcal{J}}
+\newcommand{\calQ}{\mathcal{Q}}
+\newcommand{\calS}{\mathcal{S}}
+\newcommand{\calH}{\mathcal{H}}
+\newcommand{\calZ}{\mathcal{Z}}
+\newcommand{\calM}{\mathcal{M}}
+\newcommand{\calB}{\mathcal{B}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1\right\rvert}
+\newcommand{\ip}[2]{\left\langle #1,\,#2\right\rangle}
+\newcommand{\jump}[1]{[#1]}
+\newcommand{\Ic}{I_c}
+\newcommand{\Tc}{T_c}
+\newcommand{\PW}{\mathrm{PW}}
+
+\title[Boundary layers of Tikhonov-regularized causal controls]{Boundary layers and impulsive limits of Tikhonov-regularized causal controls}
+\author{Jimmie Adriazola}
+\address{School of Mathematical and Statistical Sciences, Arizona State University, Tempe, AZ 85281, USA}
+\email{jimmie.adriazola@asu.edu}
+\date{\today}
+
+\begin{document}
+
+\begin{abstract}
+We study Tikhonov regularization in an optimal control problem for the one-dimensional Maxwell equations, in which a control current with a fixed spatial profile and a time-dependent amplitude cloaks a known source from an observation region. Since the control enters the equations as a source term, a penalty on the amplitude acts as a penalty on the derivative of its time integral. As the regularization parameter tends to zero, the optimal amplitude develops boundary layers at the times the control switches on and off, and it converges to a measure with point masses at those times. We compute the width and mass of each layer from the geometry of the control profile and the observation region, show that discontinuities in the profile produce further layers at evenly spaced interior times, and characterize the degenerate case in which a layer does not form and the optimal controls diverge. Direct numerical solves of the discretized problem agree with each of these predictions.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Tikhonov regularization adds $\tfrac{r}{2}\norm{a}^2$ to an ill-conditioned least-squares functional and is the default tool for stabilizing optimal control computations \cite{Tikhonov1963,TikhonovArsenin,EnglHankeNeubauer,Hansen1998,AdriazolaGoodman2022a}. When the control $a$ enters a time-dependent system as a source, a penalty on $\norm{a}_{L^2}$ is rarely a penalty on the quantity that the state responds to. The state responds to the running integral of the control. This paper makes that remark precise for a model with an exact causal structure and derives its consequences for the limit $r\to0$. Anyone who has computed such controls knows the practical symptom. As the regularization parameter decreases, the optimal temporal profile grows a spike at the switch-on time whose height depends on the grid, while the rest of the profile converges. We show that the spike is an impulse in the making, we compute its mass and the width of its layer, and we identify the one geometric coefficient that sets both. We also show that the same mechanism produces a second spike, at the switch-off time, whenever the control profile overlaps the observation region, and that further spikes, echoes of the first, appear at multiples of the distance between two discontinuities of the profile.
+
+The phenomenon is classical in finite-dimensional linear-quadratic control. In the cheap-control problem the control weight is $\varepsilon$, and the optimal control of a relative-degree-one system converges to an impulse at the initial time plus a smooth part, with an initial layer of width proportional to $\sqrt\varepsilon$ \cite{OMalleyJameson1975,JamesonOMalley1975,Francis1979,KokotovicKhalilOReilly}. In inverse problems, Tikhonov regularization of a first-kind Volterra equation behaves like a derivative penalty and produces endpoint effects \cite{Lamm2000}. For the wave equation, Kunisch, Trautmann and Vexler analyzed optimal control with a measure-valued control space \cite{KunischTrautmannVexler2016}. The results of this paper give the mechanism in explicit form for a partial differential equation with a distributed observation. They are the coefficient that sets the width of the layer, the role of the discontinuities of the spatial control profile at the boundary of the control region, the echoes that several discontinuities produce, and the dichotomy between a positive coefficient and a vanishing one.
+
+The setting is the one-dimensional Maxwell system
+\begin{equation}\label{eq:maxwell}
+\partial_tB+\partial_xE=0,\qquad \partial_tE+\partial_xB=z_s+\chi_c\,z_c ,
+\end{equation}
+with a known source current $z_s$, a control current $z_c$ supported in a control region $\Omega_c$, and the cloaking objective of making the fields small on an observation region $\calO$ over a time window $I=(0,T)$. This is the one-dimensional reduction of the source-cloaking problem analyzed in \cite{AntilCloaking2026}. For a factored control $z_c(x,t)=u(x)a(t)$ with $u$ fixed and $a$ supported in a control window $\Ic=(0,\Tc)$, $\Tc\le T$, the map from $a$ to the observed fields is $\calA_u=\calC_u\calV$, where $\calV$ is time integration and $\calC_u$ is bounded. Writing $y=\calV a$, the regularized problem becomes
+\begin{equation}\label{eq:intro-problem}
+\min_{y(0)=0}\ \tfrac12\norm{\calC_uy+d_s}^2+\tfrac{r_t}{2}\norm{y'}^2 ,
+\end{equation}
+a derivative-regularized least-squares problem whose unregularized minimizer $y_0$ does not, in general, satisfy $y_0(0)=0$, and whose fidelity term also depends on the deposited charge $y(\Tc)$ through the field that radiates after switch-off. Everything in the paper follows from the structure of $\calW_u=\calC_u^*\calC_u$ and of this rank-one term.
+
+Our results are the following.
+\begin{enumerate}
+\item For piecewise smooth $u$ with jumps $\jump{u}_j$ at points $\xi_j$, $\calW_u=M_m+\calZ_u+\calK_u$ with $M_m$ multiplication by
+\begin{equation}\label{eq:intro-m}
+m(s)=\int_{\calO}\abs{q}^2\dd x+\tfrac12\sum_j\jump{q}_j^2\,\nu_j(s),\qquad q=\chi_cu,
+\end{equation}
+$\calK_u$ compact, and $\calZ_u$ a sum of weighted shifts by the separations $\xi_k-\xi_j$ that vanishes when $u$ has a single jump (Proposition~\ref{prop:structure}). The function $\nu_j(s)$ is the length of the part of $\calO$ that a signal emitted from $\xi_j$ at time $s$ reaches before time $T$. Under a Lipschitz assumption on the uncontrolled observed field, $\calK_u$ maps $L^2$ into $H^1$ and the reduced primitive $y_0$ is in $H^1$ whenever $u$ has at most one jump (Lemma~\ref{lem:reg}). When the control window is shorter than the observation window, the charge deposited by the control radiates after switch-off as a frozen copy of the profile, which adds a rank-one term to the control-to-observation map and a free switch-off value $c_\star$ to the reduced problem.
+\item If $u$ has at most one jump, $m\ge m_{\min}>0$, and the control-to-observation map is injective, the regularized primitive satisfies
+\begin{equation}\label{eq:intro-layer}
+\norm{y_{r}-\big(y_0-y_0(0)e^{-t/\delta}-(y_0(\Tc)-c_\star)e^{-(\Tc-t)/\delta_T}\big)}_{\Lt(\Ic)}\le C\delta,\qquad \delta=\sqrt{r_t/m(0)},\quad \delta_T=\sqrt{r_t/m(\Tc)},
+\end{equation}
+and the control $a_{r}=y_{r}'$ converges weakly-$*$ in $\calM([0,\Tc])$ to $y_0'\dd t+y_0(0)\delta_0+(c_\star-y_0(\Tc))\delta_{\Tc}$, where $c_\star$ is the switch-off value of the reduced problem (Theorem~\ref{thm:layer}).
+\item If $u$ has two jumps at distance $d$ and the multiplier dominates the shift in the sense of Assumption~\ref{ass:two}, then $y_0$ is piecewise $H^1$ with jumps $c_t$ on the lattice $\Lambda=(d\N\cup(\Tc-d\N))\cap(0,\Tc)$ which solve an explicit tridiagonal system seeded by the switch-on and switch-off mismatches and decay geometrically, the regularized control is bounded in $L^1$ uniformly in $r_t$ and converges to $y_0'\dd t+y_0(0)\delta_0+\sum_{t\in\Lambda}c_t\delta_t+(c_\star-y_0(\Tc^-))\delta_{\Tc}$, and the solution of a coupled constant-coefficient system on the fast scale describes the layers of $y_r$ at the lattice points to $O(\delta)$ (Theorems~\ref{thm:echo} and \ref{thm:profiles}).
+\item The eigenvalues of the temporal Hessian $\calH_u=\calA_u^*\calA_u$ satisfy $\mu_k\sim(\int_0^{\Tc}\sqrt m)^2/(\pi^2k^2)$ when $u$ has at most one jump (Proposition~\ref{prop:wkb}). With two jumps the same law holds with $\sqrt m$ replaced by a phase average of the square root of the symbol of $M_m+\calZ_u$, which lowers the constant (Remark~\ref{rem:wkb2}).
+\item If $q$ is smooth and $\int_\calO\abs{q}^2=0$, then $\calW_u$ is compact, $\mu_k=o(k^{-2})$, and $\norm{a_r}\to\infty$ whenever the reduced normal equations do not have a solution (Proposition~\ref{prop:degenerate}).
+\end{enumerate}
+The paper is organized as follows. Section~\ref{sec:setting} sets up the factorization and Section~\ref{sec:structure} computes the principal coefficient, the injectivity criteria, and the regularity of the reduced primitive. Sections~\ref{sec:layer} and~\ref{sec:echo} prove the layer theorems for one and for two jumps. Sections~\ref{sec:spectral} and~\ref{sec:degenerate} treat the spectrum and the degenerate case. Section~\ref{sec:model} shows that the exactly solvable control problem of \cite{Adriazola2022} is the instance $\calW_u=I$. Section~\ref{sec:numerics} tests each statement by direct linear algebra on a switch-on cloaking problem, without gradient iteration. Section~\ref{sec:consequences} records what the results mean for computation. The grid must resolve $\delta$, the impulse mass $y_0(0)$ is the invariant to report, the computation of $m(0)$ must include the jump terms, the split penalty of the factored problem has a gauge that inflates the raw temporal factor, and a symmetric placement of the source term in the forward solver halves the discrete jump contribution at the grid scale.
+
+\section{Setting and the causal factorization}\label{sec:setting}
+
+Let $\calO\subset\R$ and $\Omega_c\subset\R$ be bounded finite unions of intervals, let $I=(0,T)$ be the observation window and $\Ic=(0,\Tc)$, $0<\Tc\le T$, the control window, and let $(E_0,B_0)$ be initial fields. The fields solve \eqref{eq:maxwell} with $z_c=u(x)a(t)$, $a$ supported in $\Ic$, and the cost is
+\begin{equation}\label{eq:cost}
+J_{r_t}(a)=\frac12\int_I\!\!\int_{\calO}\big(\abs{E}^2+\abs{B}^2\big)\dd x\dd t+\frac{r_t}{2}\norm{a}_{\Lt(\Ic)}^2 .
+\end{equation}
+Set $q:=\chi_cu$. In the characteristic variables $R=E+B$, $L=E-B$, equation \eqref{eq:maxwell} reads
+\begin{equation}\label{eq:char}
+\partial_tR+\partial_xR=z_s+q\,a,\qquad \partial_tL-\partial_xL=z_s+q\,a ,
+\end{equation}
+and the control-induced fields with zero initial data are
+\begin{equation}\label{eq:RL}
+R_u[a](x,t)=\int_0^tq(x-t+s)\,a(s)\dd s,\qquad L_u[a](x,t)=\int_0^tq(x+t-s)\,a(s)\dd s ,
+\end{equation}
+where $a$ is extended by zero outside $\Ic$. Since $\abs{E}^2+\abs{B}^2=\tfrac12(\abs{R}^2+\abs{L}^2)$, the map
+\begin{equation}\label{eq:Au}
+\calA_u a:=\frac1{\sqrt2}\big(R_u[a],L_u[a]\big)\Big|_{\calO\times I}:\ \Lt(\Ic)\to\Lt(\calO\times I)^2
+\end{equation}
+is such that the fidelity term is $\tfrac12\norm{\calA_ua+d_s}^2$, where $d_s$ is the observed field produced by $z_s$ and $(E_0,B_0)$ alone. Let
+\begin{equation}\label{eq:V}
+(\calV a)(t)=\int_0^ta(s)\dd s,\qquad y:=\calV a,\qquad H^1_L(\Ic):=\{y\in H^1(\Ic):y(0)=0\}.
+\end{equation}
+$\calV$ is an isomorphism of $\Lt(\Ic)$ onto $H^1_L(\Ic)$ with inverse $y\mapsto y'$, and $\norm{a}_{\Lt}=\norm{y'}_{\Lt}$.
+
+We distinguish the two windows because the signal that the control emits at time $s$ reaches the observation region after a travel time, and the observation window must be long enough to record it. When $\Tc=T$ the observation does not record the last part of the control window, which produces the degenerate regime of Section~\ref{sec:degenerate} at late times. A control window strictly shorter than the observation window keeps every control time visible.
+
+\subsection{Profiles with jumps}
+Let $\PW$ denote the class of compactly supported functions of the form
+\begin{equation}\label{eq:PW}
+q=q_s+\sum_{j=1}^J\jump{q}_j\,\mathbf 1_{(\xi_j,\infty)},\qquad q_s\in W^{1,\infty}(\R),\quad q_s'\in BV(\R),\quad \xi_1<\dots<\xi_J ,
+\end{equation}
+so that $q$ is Lipschitz away from the points $\xi_j$, where it jumps by $\jump{q}_j$, and its derivative has bounded variation. The indicator $\chi_c$ in $q=\chi_cu$ produces such jumps at $\partial\Omega_c$ even for smooth $u$. Lemma~\ref{lem:reg} is the one place that uses the bounded-variation requirement on $q_s'$.
+
+\begin{lemma}[Characteristic representation]\label{lem:rep}
+Let $q\in\PW$, $a\in\Lt(\Ic)$ extended by zero to $I$, and $y=\calV a$ extended by zero outside $\Ic$. Then for $(x,t)\in\R\times I$,
+\begin{align}
+R_u[a](x,t)&=q(x)y(t)-\sum_j\jump{q}_j\,y\big(t-(x-\xi_j)\big)\mathbf 1_{(0,t)}(x-\xi_j)-\int_0^tq_s'(x-t+s)\,y(s)\dd s\notag\\
+&\qquad+q(x-t+\Tc)\,y(\Tc)\,\mathbf 1_{t>\Tc},\label{eq:repR}\\
+L_u[a](x,t)&=q(x)y(t)+\sum_j\jump{q}_j\,y\big(t-(\xi_j-x)\big)\mathbf 1_{(0,t)}(\xi_j-x)+\int_0^tq_s'(x+t-s)\,y(s)\dd s\notag\\
+&\qquad+q(x+t-\Tc)\,y(\Tc)\,\mathbf 1_{t>\Tc}.\label{eq:repL}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Let $\tau_c:=\min(t,\Tc)$. For the Lipschitz part, integration by parts in $s$ gives $\int_0^{\tau_c}q_s(x-t+s)y'(s)\dd s=q_s(x-t+\tau_c)y(\tau_c)-\int_0^{\tau_c}q_s'(x-t+s)y(s)\dd s$, since $y(0)=0$. For one Heaviside term, $s\mapsto\mathbf 1_{(\xi,\infty)}(x-t+s)$ is the indicator of $s>t-(x-\xi)$ on $(0,\tau_c)$. If $t-(x-\xi)\ge\tau_c$ this set is empty. If $t-(x-\xi)\le0$ it is all of $(0,\tau_c)$ and the integral equals $y(\tau_c)$. Otherwise the integral equals $y(\tau_c)-y(t-(x-\xi))$. In all three cases
+\[
+\int_0^{\tau_c}\mathbf 1_{(\xi,\infty)}(x-t+s)\,y'(s)\dd s=\mathbf 1_{(\xi,\infty)}(x-t+\tau_c)\,y(\tau_c)-\mathbf 1_{(0,\tau_c)}\big(t-(x-\xi)\big)\,y\big(t-(x-\xi)\big).
+\]
+Summing over the jumps, the coefficient of $y(\tau_c)$ is $q(x-t+\tau_c)$. For $t\le\Tc$ this is $q(x)y(t)$, and for $t>\Tc$ it is $q(x-t+\Tc)y(\Tc)$ while $q(x)y(t)=0$ by the zero extension. This gives \eqref{eq:repR}, and \eqref{eq:repL} is the mirror image.
+\end{proof}
+
+The last term of \eqref{eq:repR} is the field after switch-off. The charge $y(\Tc)=\int_0^{\Tc}a$ that the control has deposited then radiates freely as a copy of the profile $q$ translated at unit speed. Define, for $y\in\Lt(\Ic)$, the operator $\calC_u$ by $\calC_uy:=\frac1{\sqrt2}(\text{first three terms of }\eqref{eq:repR},\ \text{first three terms of }\eqref{eq:repL})|_{\calO\times I}$, with $y$ extended by zero outside $\Ic$, and the fixed field
+\begin{equation}\label{eq:Phi}
+\Phi_u(x,t):=\frac1{\sqrt2}\big(q(x-t+\Tc),\,q(x+t-\Tc)\big)\mathbf 1_{t>\Tc}\Big|_{\calO\times I}\in\Lt(\calO\times I)^2 ,
+\end{equation}
+which vanishes when $\Tc=T$. Lemma~\ref{lem:rep} is the factorization
+\begin{equation}\label{eq:factor}
+\calA_ua=\calC_u\calV a+\Phi_u\,(\calV a)(\Tc),\qquad \calC_u=\calQ_u+\calS_u+\calJ_u ,
+\end{equation}
+where $\calQ_u y=\frac1{\sqrt2}(qy,qy)$ is multiplication, $\calS_u$ collects the delayed jump terms, and $\calJ_u$ collects the two Volterra integrals. The operator $\calJ_u$ has a bounded kernel on the bounded set $\calO\times I\times\Ic$ and is therefore Hilbert--Schmidt. The operator $\calS_u$ is bounded with $\norm{\calS_u}^2\le\tfrac12\abs{\calO}\big(\sum_j\abs{\jump{q}_j}\big)^2$. Thus $\calC_u$ is a bounded operator of $\Lt(\Ic)$ into $\Lt(\calO\times I)^2$. The rank-one term is not bounded on $\Lt(\Ic)$, because the point value $y(\Tc)$ is bounded on $H^1_L(\Ic)$ and unbounded on $\Lt(\Ic)$, and this is the source of the switch-off impulse below.
+
+\subsection{The regularized problem in the primitive}
+With $f_u:=-\calC_u^*d_s$, $\phi_u:=\calC_u^*\Phi_u$, both in $\Lt(\Ic)$, and $\calW_u:=\calC_u^*\calC_u$, the cost \eqref{eq:cost} is
+\begin{equation}\label{eq:Jhat}
+\widehat J_{r_t}(y)=\frac12\norm{\calC_uy+\Phi_uy(\Tc)+d_s}^2+\frac{r_t}{2}\norm{y'}^2,\qquad y\in H^1_L(\Ic).
+\end{equation}
+For $r_t>0$ it has a unique minimizer $y_{r_t}$, characterized by
+\begin{multline}\label{eq:EL}
+\ip{\calW_uy_{r_t}}{v}+y_{r_t}(\Tc)\ip{\phi_u}{v}+v(\Tc)\Big(\ip{\phi_u}{y_{r_t}}+\norm{\Phi_u}^2y_{r_t}(\Tc)+\ip{\Phi_u}{d_s}\Big)+r_t\ip{y_{r_t}'}{v'}\\
+=\ip{f_u}{v}\qquad\forall v\in H^1_L(\Ic),
+\end{multline}
+and the optimal temporal factor is $a_{r_t}=y_{r_t}'$. Taking $v\in C^\infty_c(\Ic)$ shows that $y_{r_t}\in H^2(\Ic)$ and
+\begin{equation}\label{eq:EL-strong}
+\begin{gathered}
+-r_ty_{r_t}''+\calW_uy_{r_t}+\phi_u\,y_{r_t}(\Tc)=f_u\ \text{ a.e. in }\Ic,\\
+y_{r_t}(0)=0,\qquad r_ty_{r_t}'(\Tc)=-\norm{\Phi_u}^2\big(y_{r_t}(\Tc)-c^*(y_{r_t})\big),
+\end{gathered}
+\end{equation}
+where
+\begin{equation}\label{eq:cstar}
+c^*(y):=-\frac{\ip{\Phi_u}{\calC_uy+d_s}}{\norm{\Phi_u}^2}
+\end{equation}
+is the switch-off value that minimizes the fidelity for a given interior $y$. The boundary condition at $\Tc$ is of Robin type and reduces to the natural condition $y'(\Tc)=0$ when $\Phi_u=0$.
+
+The reduced problem is the minimization of the fidelity alone. Since the fidelity is continuous on $\Lt(\Ic)\times\R$ in the pair $(y,c)$ with $c$ in place of $y(\Tc)$, and since $H^1_L(\Ic)$ is dense in $\Lt(\Ic)$ while changing the endpoint value of an $H^1$ function costs arbitrarily little in $\Lt$, the infimum of the fidelity over $H^1_L(\Ic)$ equals its minimum over pairs. We set
+\begin{equation}\label{eq:reduced}
+(y_0,c_\star):=\operatorname*{arg\,min}_{(y,c)\in\Lt(\Ic)\times\R}\ \tfrac12\norm{\calC_uy+\Phi_uc+d_s}^2,\qquad
+\begin{cases}
+\calW_uy_0+\phi_u\,c_\star=f_u,\\[2pt]
+\ip{\phi_u}{y_0}+\norm{\Phi_u}^2c_\star=-\ip{\Phi_u}{d_s},
+\end{cases}
+\end{equation}
+when the minimizer exists. We call $y_0$ the reduced primitive and $c_\star$ the reduced switch-off value. When $\Tc=T$ the second equation is void and the first is $\calW_uy_0=f_u$. The paper studies two mismatches that the constraint set $H^1_L(\Ic)$ does not allow. The first is between $y_0(0)$ and the condition $y(0)=0$ at the switch-on time, and the second is between $y_0(\Tc^-)$ and the preferred value $c_\star$ at the switch-off time. When $q$ has more than one jump there is a third, between the continuity of $y_{r_t}$ and the discontinuities that $\calW_u$ then forces on $y_0$.
+
+\section{The principal coefficient}\label{sec:structure}
+
+For $j<k$ let $d_{jk}:=\xi_k-\xi_j$ and
+\begin{equation}\label{eq:wjk}
+\begin{aligned}
+w_{jk}(s)&:=\abs{\{x\in\calO:x>\xi_k,\ x-\xi_j<T-s\}}+\abs{\{x\in\calO:x<\xi_j,\ \xi_k-x<T-s\}},\\
+\beta_{jk}(s)&:=\tfrac12\jump{q}_j\jump{q}_k\,w_{jk}(s),
+\end{aligned}
+\end{equation}
+for $s\in[0,\Tc-d_{jk}]$, and $\beta_{jk}(s):=0$ otherwise. The set in the first term of $w_{jk}$ is the part of $\calO$ to the right of both jumps that the right-going signal emitted at time $s$ from the left jump reaches before time $T$, and the second term is its mirror image.
+
+\begin{proposition}[Structure of $\calW_u$]\label{prop:structure}
+Let $q\in\PW$. Then
+\begin{equation}\label{eq:W-structure}
+\calW_u=M_m+\calZ_u+\calK_u ,
+\end{equation}
+where $M_m$ is multiplication by
+\begin{equation}\label{eq:m}
+\begin{aligned}
+m(s)&=\int_{\calO}\abs{q(x)}^2\dd x+\frac12\sum_{j=1}^J\jump{q}_j^2\,\nu_j(s),\\
+\nu_j(s)&:=\abs{\{x\in\calO:0<x-\xi_j<T-s\}}+\abs{\{x\in\calO:0<\xi_j-x<T-s\}},
+\end{aligned}
+\end{equation}
+$\calK_u$ is a compact self-adjoint integral operator with bounded kernel, and $\calZ_u$ is the self-adjoint sum of weighted shifts
+\begin{equation}\label{eq:Z}
+(\calZ_uy)(s)=\sum_{j<k}\Big(\beta_{jk}(s)\,y(s+d_{jk})+\beta_{jk}(s-d_{jk})\,y(s-d_{jk})\Big),
+\end{equation}
+with $y$ extended by zero outside $\Ic$. In particular $\calZ_u=0$ when $J\le1$. The functions $m$, $\nu_j$ and $w_{jk}$ are Lipschitz, nonincreasing, and $m(s)\ge\int_\calO\abs q^2$.
+\end{proposition}
+
+\begin{proof}
+Expand $\ip{\calW_uy}{y}=\norm{\calQ_uy}^2+\norm{\calS_uy}^2+\norm{\calJ_uy}^2+2\ip{\calQ_uy}{\calS_uy}+2\ip{\calQ_uy}{\calJ_uy}+2\ip{\calS_uy}{\calJ_uy}$.
+
+The first term is $\norm{\calQ_uy}^2=\int_\calO\abs q^2\dd x\,\norm{y}^2$, since each of the two components has the factor $\tfrac12$.
+
+For the second term, consider the $R$-component. Its square is $\tfrac12\int_\calO\int_I\big(\sum_j\jump{q}_jy(t-(x-\xi_j))\mathbf 1_{(0,t)}(x-\xi_j)\big)^2\dd t\dd x$. In a diagonal term substitute $s=t-(x-\xi_j)$ at fixed $x$. The constraint $0<x-\xi_j<t<T$ becomes $0<s<T-(x-\xi_j)$ with $x>\xi_j$, and Fubini's theorem gives $\tfrac12\jump{q}_j^2\int_{\Ic} y(s)^2\abs{\{x\in\calO:0<x-\xi_j<T-s\}}\dd s$. The $L$-component contributes the mirror term, and together they give $\tfrac12\jump{q}_j^2\int_{\Ic}\nu_j(s)y(s)^2\dd s$. In an off-diagonal term with $j<k$, the same substitution turns $y(t-(x-\xi_k))$ into $y(s+d_{jk})$. The constraints $0<x-\xi_k<t<T$ become $x>\xi_k$ and $x-\xi_j<T-s$, and the pair $(j,k)$ appears twice in the square. The $R$- and $L$-components together give $\jump{q}_j\jump{q}_k\int_{\Ic}w_{jk}(s)y(s)y(s+d_{jk})\dd s=\ip{\calZ_u^{(jk)}y}{y}$, where $\calZ_u^{(jk)}$ is the symmetric operator in \eqref{eq:Z}. Note that $s<T-(x-\xi_j)<\Tc-d_{jk}$ whenever the integrand is nonzero, consistent with the convention on $\beta_{jk}$.
+
+The third term is $\ip{\calJ_u^*\calJ_uy}{y}$ with $\calJ_u$ Hilbert--Schmidt, so $\calJ_u^*\calJ_u$ is compact. Its kernel $\int_{\calO\times I}k(x,t;s)k(x,t;s')\dd x\dd t$ is bounded because $k$ is bounded.
+
+For the cross term $\ip{\calQ_uy}{\calS_uy}$, the $R$-component is $\tfrac12\int_I y(t)\sum_j\jump{q}_j\int_\calO q(x)y(t-(x-\xi_j))\mathbf 1_{(0,t)}(x-\xi_j)\dd x\dd t$. Substituting $\tau=x-\xi_j$ gives $\int_0^t\kappa_j(\tau)y(t-\tau)\dd\tau$ with $\kappa_j(\tau)=q(\xi_j+\tau)\mathbf 1_\calO(\xi_j+\tau)$ bounded. This is a Volterra convolution with bounded kernel, hence Hilbert--Schmidt. The remaining cross terms are of the form $\ip{y}{\calQ_u^*\calJ_uy}$ and $\ip{y}{\calS_u^*\calJ_uy}$ with $\calJ_u$ Hilbert--Schmidt and $\calQ_u,\calS_u$ bounded. They are compact with bounded kernels because $\calS_u^*$ applied to an integral operator with bounded kernel produces finitely many shifted copies of that kernel. Collecting the compact parts into $\calK_u$ and symmetrizing gives \eqref{eq:W-structure}.
+
+Each of $\nu_j$ and $w_{jk}$ is a sum of lengths of intersections of $\calO$ with intervals whose endpoints move at unit speed, so each is Lipschitz with constant at most $2$ and nonincreasing.
+\end{proof}
+
+The coefficient $m(s)$ has a direct physical meaning. A control impulse at time $s$ reaches $\calO$ through two channels of order zero in time. The part of $q$ inside $\calO$ acts instantly, and each discontinuity of $q$ radiates a step signal whose energy in $\calO$ is proportional to the length of $\calO$ that the step sweeps before the window closes. The smooth part of $q'$ acts through a time integration and is compact. Two discontinuities radiate steps that interfere in $\calO$, and the interference couples the control at time $s$ to the control at times $s\pm d_{jk}$, which is the operator $\calZ_u$.
+
+The reduced problem \eqref{eq:reduced} is well posed when the pair map $(y,c)\mapsto\calC_uy+\Phi_uc$ is coercive. We write
+\begin{equation}\label{eq:pairform}
+\calB_0\big((y,c),(v,b)\big):=\ip{\calC_uy+\Phi_uc}{\calC_uv+\Phi_ub},\qquad \calB_0\big((y,c),(y,c)\big)=\ip{\calW_uy}{y}+2c\ip{\phi_u}{y}+\norm{\Phi_u}^2c^2 .
+\end{equation}
+
+\begin{corollary}[Coercivity, one jump]\label{cor:coercive}
+Assume $q\in\PW$ with $J\le1$, $m(s)\ge m_{\min}>0$ on $\Ic$, and that $(y,c)\mapsto\calC_uy+\Phi_uc$ is injective on $\Lt(\Ic)\times\R$ (on $\Lt(\Ic)$ if $\Phi_u=0$). Then there is $\gamma>0$ with $\calB_0((y,c),(y,c))\ge\gamma(\norm y^2+c^2)$ for all $(y,c)$. In particular \eqref{eq:reduced} has a unique solution.
+\end{corollary}
+
+\begin{proof}
+The self-adjoint nonnegative operator on $\Lt(\Ic)\times\R$ associated with $\calB_0$ is $(M_m+\calK_u)\oplus\norm{\Phi_u}^2$ plus the rank-two coupling through $\phi_u$. Its essential spectrum equals that of $M_m\oplus\norm{\Phi_u}^2$, which is the essential range of $m$, contained in $[m_{\min},\infty)$. The spectrum below $m_{\min}$ consists of isolated eigenvalues of finite multiplicity, and injectivity excludes $0$, so $\gamma=\min\sigma>0$.
+\end{proof}
+
+The geometry gives injectivity in two ways. The first uses a part of the profile inside the observation region, and the second uses a part of the observation region that receives the whole control window from outside the profile.
+
+\begin{lemma}[Injectivity from an interior overlap]\label{lem:inj}
+Let $q\in\PW$. Suppose there are $D\subset\calO\cap\Omega_c$ of positive measure and $q_0>0$ with $\abs{q}\ge q_0$ on $D$ and $\mathrm{dist}(D,\{\xi_1,\dots,\xi_J\})=:d_0>0$. Then $(y,c)\mapsto\calC_uy+\Phi_uc$ is injective.
+\end{lemma}
+
+\begin{proof}
+Let $\calC_uy+\Phi_uc=0$. For a.e.\ $x\in D$ and $t\in\Ic$, where $\Phi_u$ vanishes, \eqref{eq:repR} gives
+\[
+\abs{y(t)}\le\frac1{q_0}\Big(\sum_j\abs{\jump{q}_j}\,\abs{y(t-(x-\xi_j))}\mathbf 1_{(0,t)}(x-\xi_j)+\norm{q_s'}_{L^\infty}\int_0^t\abs{y(s)}\dd s\Big).
+\]
+Every delay $x-\xi_j$ that appears is at least $d_0$. On $(0,d_0)$ the delayed terms vanish and Gr\"onwall's inequality gives $y=0$ there. On $(d_0,2d_0)$ the delayed terms involve values of $y$ on $(0,d_0)$, which are zero, and Gr\"onwall applies again. Induction covers $\Ic$, and then $\Phi_uc=0$ forces $c=0$ unless $\Phi_u=0$.
+\end{proof}
+
+\begin{lemma}[Injectivity from an exterior observation]\label{lem:inj2}
+Let $q\in\PW$ be nonzero with $\operatorname{supp}q\subset[\alpha_q,\beta_q]$, and suppose $\calO$ contains an interval $(x_1,x_1+\eta)$ with $x_1\ge\beta_q$ and $x_1+\eta-\alpha_q\le T-\Tc$, or an interval $(x_1-\eta,x_1)$ with $x_1\le\alpha_q$ and $\beta_q-x_1+\eta\le T-\Tc$. Then $(y,c)\mapsto\calC_uy+\Phi_uc$ is injective. The lemma does not need a jump, and the profile may be smooth.
+\end{lemma}
+
+\begin{proof}
+Let $\mu:=Dy+c\,\delta_{\Tc}$, where $Dy$ is the distributional derivative of the extension of $y$ by zero to $\R$. The distribution $\mu$ has order at most one and support in $[0,\Tc]$. For $x\ge\beta_q$ one has $q(x)=0$, and the $R$-component of \eqref{eq:repR} with $c$ in place of $y(\Tc)$ is
+\[
+R(x,t)=-\sum_j\jump{q}_j\,y(t-x+\xi_j)-\int_{\R}q_s'(x-t+s)\,y(s)\dd s+c\,q(x-t+\Tc)=\big\langle\mu,\ q(x-t+\cdot)\big\rangle=(\check q*\mu)(t-x),
+\]
+with $\check q(u):=q(-u)$. Here we used $\partial_sq(x-t+s)=q_s'(x-t+s)+\sum_j\jump{q}_j\delta(x-t+s-\xi_j)$ and the zero extension of $y$, and the term $c\,q(x-t+\Tc)$ vanishes for $t\le\Tc$ because then $x-t+\Tc\ge\beta_q$. The distribution $\check q*\mu$ is supported in $[-\beta_q,\Tc-\alpha_q]$, so $R(x,\cdot)$ is supported in $[x-\beta_q,x+\Tc-\alpha_q]$, which lies in $[0,T]$ for every $x\in(x_1,x_1+\eta)$ by the hypothesis. Hence $\calC_uy+\Phi_uc=0$ forces $\check q*\mu=0$ on $\R$, and the Titchmarsh convolution theorem for compactly supported distributions \cite[Thm.~4.3.3]{Hormander} gives $\mu=0$. Then $Dy=0$ on $(0,\Tc)$, so $y$ is constant there, the atom of $Dy$ at $0$ vanishes, so the constant is $0$, and finally $c=0$. The mirror case uses the $L$-component.
+\end{proof}
+
+\begin{lemma}[Regularity]\label{lem:reg}
+Let $q\in\PW$ and let $d_s$ be Lipschitz on $\overline{\calO\times I}$. Then $f_u\in W^{1,\infty}(\Ic)$, $\calK_u$ maps $\Lt(\Ic)$ boundedly into $H^1(\Ic)$, and $\phi_u$ is Lipschitz on $\Ic$ away from the points $\Tc-d_{jk}$, $j<k$, where it jumps by $\beta_{jk}(\Tc-d_{jk})$. In particular $\phi_u\in W^{1,\infty}(\Ic)$ when $J\le1$. Consequently, under the hypotheses of Corollary~\ref{cor:coercive}, the reduced primitive belongs to $H^1(\Ic)$, and
+\begin{equation}\label{eq:y00}
+y_0(0)=\frac{f_u(0)-(\calK_uy_0)(0)-\phi_u(0)c_\star}{m(0)} ,\qquad y_0(\Tc^-)=\frac{f_u(\Tc)-(\calK_uy_0)(\Tc)-\phi_u(\Tc^-)c_\star}{m(\Tc)} .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $g=(g_R,g_L)$ for a function on $\calO\times I$. The three adjoints are
+\begin{align*}
+(\calQ_u^*g)(s)&=\tfrac1{\sqrt2}\int_\calO q(x)\big(g_R+g_L\big)(x,s)\dd x,\\
+(\calS_u^*g)(s)&=-\tfrac1{\sqrt2}\sum_j\jump{q}_j\int_0^{T-s}\mathbf 1_\calO(\xi_j+\tau)\,g_R(\xi_j+\tau,s+\tau)\dd\tau\\
+&\qquad+\tfrac1{\sqrt2}\sum_j\jump{q}_j\int_0^{T-s}\mathbf 1_\calO(\xi_j-\tau)\,g_L(\xi_j-\tau,s+\tau)\dd\tau,\\
+(\calJ_u^*g)(s)&=-\tfrac1{\sqrt2}\int_\calO\int_0^{T-s}q_s'(x-\tau)\,g_R(x,s+\tau)\dd\tau\dd x+\tfrac1{\sqrt2}\int_\calO\int_0^{T-s}q_s'(x+\tau)\,g_L(x,s+\tau)\dd\tau\dd x ,
+\end{align*}
+for $s\in\Ic$, obtained from \eqref{eq:repR}--\eqref{eq:repL} by the substitutions $s=t-(x-\xi_j)$ and $\tau=t-s$. If $g$ is Lipschitz, each expression is Lipschitz in $s$, because differentiating under the integral sign produces the bounded integrands $\partial_tg$ and the bounded boundary terms at $\tau=T-s$. This gives $f_u=-\calC_u^*d_s\in W^{1,\infty}(\Ic)$.
+
+For $\phi_u=\calC_u^*\Phi_u$ the same formulas apply with $g=\Phi_u$, which is bounded and vanishes for $t\le\Tc$. The term $\calQ_u^*\Phi_u$ vanishes since $s\le\Tc$. In $\calS_u^*\Phi_u$, the integrand is $\Phi_{u,R}(\xi_j+\tau,s+\tau)=\tfrac1{\sqrt2}q(\xi_j+\Tc-s)\mathbf 1_{\tau>\Tc-s}$, independent of $\tau$ on its support, so the $R$-part equals $-\tfrac12\sum_j\jump{q}_j\,q(\xi_j+\Tc-s)\,\abs{\{\tau\in(\Tc-s,T-s):\xi_j+\tau\in\calO\}}$, a product of a Lipschitz function of $s$ and the function $s\mapsto q(\xi_j+\Tc-s)$, which is Lipschitz except at the points where $\xi_j+\Tc-s$ crosses a jump $\xi_k$ of $q$, $k>j$, that is at $s=\Tc-d_{jk}$, where it jumps by $-\jump{q}_k$. The $L$-part is the mirror image with $k<j$. Collecting the two contributions at $s=\Tc-d_{jk}$ gives the jump $\tfrac12\jump{q}_j\jump{q}_k\big(\abs{\{x\in\calO:x>\xi_k,\ x-\xi_j<T-\Tc+d_{jk}\}}+\abs{\{x\in\calO:x<\xi_j,\ \xi_k-x<T-\Tc+d_{jk}\}}\big)=\beta_{jk}(\Tc-d_{jk})$. Finally $\calJ_u^*\Phi_u$ is continuous, being a Volterra-type integral with bounded kernel of a bounded function, and its derivative is bounded by the argument for $\calJ_u^*$ below.
+
+For $\calK_u$, recall from the proof of Proposition~\ref{prop:structure} that $\calQ_u^*\calQ_u=M_{\int_\calO\abs q^2}$ and $\calS_u^*\calS_u=M_{m-\int_\calO\abs q^2}+\calZ_u$ exactly, so that
+\[
+\calK_u=\calJ_u^*\calJ_u+\big(\calQ_u^*\calJ_u+\calJ_u^*\calQ_u\big)+\big(\calS_u^*\calJ_u+\calJ_u^*\calS_u\big)+\big(\calQ_u^*\calS_u+\calS_u^*\calQ_u\big).
+\]
+We show that each term maps $\Lt(\Ic)$ into $H^1(\Ic)$. The claim that $\calJ_u^*$ maps $\Lt(\calO\times I)$ into $H^1(\Ic)$ covers every term with $\calJ_u^*$ on the left. Writing the $R$-part of $\calJ_u^*g$ as $-\tfrac1{\sqrt2}\int_\calO\int_s^Tq_s'(x-t+s)g_R(x,t)\dd t\dd x$ and differentiating in $s$ gives $\tfrac1{\sqrt2}\int_\calO q_s'(x)g_R(x,s)\dd x$, which is in $\Lt(\Ic)$ by Cauchy--Schwarz, plus $-\tfrac1{\sqrt2}\int_\calO\int_s^Tg_R(x,t)\dd q_s'(x-t+s)\dd x$, where $\dd q_s'$ is the finite measure $q_s''$. Minkowski's integral inequality bounds the latter in $\Lt(\Ic)$ by $\abs{\calO}^{1/2}\norm{q_s''}_{\calM}\norm{g}$. The $L$-part is identical.
+
+For $\calQ_u^*\calJ_uy$ we differentiate $t\mapsto\int_\calO q(x)(\calJ_uy)_R(x,t)\dd x=-\tfrac1{\sqrt2}\int_\calO q(x)\int_0^tq_s'(x-t+\sigma)y(\sigma)\dd\sigma\dd x$ in $t$. The derivative is $-\tfrac1{\sqrt2}\int_\calO qq_s'\dd x\,y(t)$ plus a term with $q_s''$, both in $\Lt(\Ic)$ as before. For $\calQ_u^*\calS_uy$ the $R$-part is $-\tfrac12\sum_j\jump{q}_j\int_0^t\kappa_j(t-\sigma)y(\sigma)\dd\sigma$ with $\kappa_j(\tau)=q(\xi_j+\tau)\mathbf 1_\calO(\xi_j+\tau)$ of bounded variation. The derivative of a Volterra convolution with a $BV$ kernel is $\kappa_j(0^+)y(t)+\int_0^ty(\sigma)\dd\kappa_j(t-\sigma)$, which is in $\Lt(\Ic)$. For $\calS_u^*\calQ_uy$ the $R$-part is $-\tfrac12\sum_j\jump{q}_j\int_s^{T}\kappa_j(t-s)y(t)\dd t$, with $y$ extended by zero, and the same argument applies. For $\calS_u^*\calJ_uy$, insert $(\calJ_uy)_R(\xi_j+\tau,s+\tau)=-\tfrac1{\sqrt2}\int_0^{s+\tau}q_s'(\xi_j-s+\sigma)y(\sigma)\dd\sigma$, in which $\tau$ enters through the upper limit of integration. Differentiating in $s$ produces the boundary term at $\tau=T-s$, the term $\int_0^{T-s}\mathbf 1_\calO(\xi_j+\tau)q_s'(\xi_j+\tau)y(s+\tau)\dd\tau$, and a term with $q_s''$, all in $\Lt(\Ic)$. In every case the $H^1$ norm is bounded by a constant times $\norm{y}_{\Lt(\Ic)}$.
+
+Finally, if $J\le1$ then $\calZ_u=0$ and the first equation of \eqref{eq:reduced} reads $m\,y_0=f_u-\calK_uy_0-\phi_uc_\star$. The right side is in $H^1(\Ic)$ and $m$ is Lipschitz with $m\ge m_{\min}$, so $y_0=(f_u-\calK_uy_0-\phi_uc_\star)/m\in H^1(\Ic)$ and \eqref{eq:y00} follows by evaluating at the endpoints.
+\end{proof}
+
+The Lipschitz assumption on $d_s$ holds for a smooth source and smooth initial data, since \eqref{eq:char} transports regularity along characteristics, and it holds in the switch-on configuration of Section~\ref{sec:numerics}.
+\section{The switch-on and switch-off layers}\label{sec:layer}
+
+\begin{assumption}\label{ass:layer}
+$q\in\PW$ with $J\le1$; $m(s)\ge m_{\min}>0$ on $\Ic$; $(y,c)\mapsto\calC_uy+\Phi_uc$ is injective; and $d_s$ is Lipschitz on $\overline{\calO\times I}$.
+\end{assumption}
+
+By Proposition~\ref{prop:structure}, $m$ is Lipschitz, and we let $L_m$ denote its constant. Under Assumption~\ref{ass:layer}, Corollary~\ref{cor:coercive} gives $\gamma>0$ and the reduced pair $(y_0,c_\star)$ of \eqref{eq:reduced}, Lemma~\ref{lem:reg} gives $y_0\in H^1(\Ic)$ and $\phi_u\in W^{1,\infty}(\Ic)$, and $\calK_u=\calW_u-M_m$ has a bounded kernel $k_u$ by Proposition~\ref{prop:structure}. Define
+\begin{equation}\label{eq:delta}
+\begin{gathered}
+\delta:=\sqrt{\frac{r_t}{m(0)}},\qquad \delta_T:=\sqrt{\frac{r_t}{m(\Tc)}},\qquad \widetilde y:=y_0-\ell_\delta-\ell^T_\delta ,\\
+\ell_\delta(t):=y_0(0)\,e^{-t/\delta},\qquad \ell^T_\delta(t):=\big(y_0(\Tc)-c_\star\big)e^{-(\Tc-t)/\delta_T}.
+\end{gathered}
+\end{equation}
+Note that $\widetilde y\in H^1_L(\Ic)$ up to the exponentially small value $\widetilde y(0)=-(y_0(\Tc)-c_\star)e^{-\Tc/\delta_T}$, which we remove by subtracting it times a fixed smooth cutoff equal to $1$ at $0$ and vanishing near $\Tc$. We suppress this correction, which contributes $O(e^{-c/\delta})$ to every estimate below. The ansatz places the switch-on mismatch $y_0(0)$ at the origin and the switch-off mismatch $y_0(\Tc)-c_\star$ at the end of the control window.
+
+\begin{theorem}[Switch-on and switch-off layers]\label{thm:layer}
+Under Assumption~\ref{ass:layer} there is $C>0$, depending on $m$, $\gamma$, $\norm{k_u}_{L^\infty}$, $\norm{\phi_u}_{L^\infty}$, $\Tc$, $y_0(0)$, $y_0(\Tc)-c_\star$ and $\norm{y_0'}_{\Lt}$, such that for $0<r_t\le\min(m(0),m(\Tc))$,
+\begin{align}
+\norm{y_{r_t}-\widetilde y}_{\Lt(\Ic)}+\abs{y_{r_t}(\Tc)-c_\star}&\le C\delta,\label{eq:layer-y}\\
+\norm{a_{r_t}-y_0'-\tfrac{y_0(0)}{\delta}e^{-t/\delta}-\tfrac{c_\star-y_0(\Tc)}{\delta_T}e^{-(\Tc-t)/\delta_T}}_{\Lt(\Ic)}&\le C.\label{eq:layer-a}
+\end{align}
+Consequently, as $r_t\to0$, with $\sigma_0:=\tfrac12y_0(0)^2\sqrt{m(0)}$ and $\sigma_T:=\tfrac12(c_\star-y_0(\Tc))^2\sqrt{m(\Tc)}$,
+\begin{align}
+\norm{y_{r_t}-y_0}_{\Lt(\Ic)}^2&=\big(\sigma_0/m(0)+\sigma_T/m(\Tc)\big)r_t^{1/2}+O(r_t^{3/4}),\label{eq:norm-y}\\
+r_t\norm{a_{r_t}}_{\Lt(\Ic)}^2&=(\sigma_0+\sigma_T)\,r_t^{1/2}+O(r_t^{3/4}),\label{eq:norm-ra}
+\end{align}
+and
+\begin{equation}\label{eq:measure}
+a_{r_t}\dd t\ \stackrel{*}{\rightharpoonup}\ y_0'\dd t+y_0(0)\,\delta_0+\big(c_\star-y_0(\Tc)\big)\delta_{\Tc}\qquad\text{in }\calM([0,\Tc]).
+\end{equation}
+When $\Tc=T$ the switch-off term is absent, since $\Phi_u=0$ and $c_\star=y_0(\Tc)$ by convention, and \eqref{eq:measure} reduces to $y_0'\dd t+y_0(0)\delta_0$.
+\end{theorem}
+
+\begin{proof}
+Write $\calB_r((y,c),(v,b)):=\calB_0((y,c),(v,b))+r_t\ip{y'}{v'}$ for the bilinear form of \eqref{eq:EL}, so that \eqref{eq:EL} reads $\calB_r((y_{r_t},y_{r_t}(\Tc)),(v,v(\Tc)))=\ip{f_u}{v}-\ip{\Phi_u}{d_s}v(\Tc)$ for all $v\in H^1_L(\Ic)$, and let $e:=y_{r_t}-\widetilde y\in H^1_L(\Ic)$. Subtracting the same expression evaluated at $\widetilde y$ gives, for every $v\in H^1_L(\Ic)$,
+\begin{equation}\label{eq:e-weak}
+\calB_r\big((e,e(\Tc)),(v,v(\Tc))\big)=\rho(v):=\ip{f_u}{v}-\ip{\Phi_u}{d_s}v(\Tc)-\calB_r\big((\widetilde y,\widetilde y(\Tc)),(v,v(\Tc))\big).
+\end{equation}
+By \eqref{eq:reduced}, $\calB_0((y_0,c_\star),(v,b))=\ip{f_u}{v}-\ip{\Phi_u}{d_s}b$ for all $(v,b)$, and $\widetilde y(\Tc)=c_\star$ up to an exponentially small error, so
+\begin{multline*}
+\rho(v)=\calB_0\big((\ell_\delta+\ell^T_\delta,0),(v,v(\Tc))\big)-r_t\ip{\widetilde y'}{v'}\\
+=\ip{\calW_u(\ell_\delta+\ell^T_\delta)}{v}+v(\Tc)\ip{\phi_u}{\ell_\delta+\ell^T_\delta}-r_t\ip{y_0'}{v'}+r_t\ip{\ell_\delta'+\ell^{T\prime}_\delta}{v'} .
+\end{multline*}
+For the derivative terms, $\ell_\delta''=\ell_\delta/\delta^2$ with $r_t/\delta^2=m(0)$, and $\ell^{T\prime\prime}_\delta=\ell^T_\delta/\delta_T^2$ with $r_t/\delta_T^2=m(\Tc)$, so integrating by parts with $v(0)=0$,
+\[
+r_t\ip{\ell_\delta'+\ell^{T\prime}_\delta}{v'}=r_t\big(\ell_\delta'(\Tc)+\ell^{T\prime}_\delta(\Tc)\big)v(\Tc)-m(0)\ip{\ell_\delta}{v}-m(\Tc)\ip{\ell^T_\delta}{v}.
+\]
+Therefore, with $\calW_u=M_m+\calK_u$,
+\begin{multline}\label{eq:rho}
+\rho(v)=\ip{(m-m(0))\ell_\delta}{v}+\ip{(m-m(\Tc))\ell^T_\delta}{v}+\ip{\calK_u(\ell_\delta+\ell^T_\delta)}{v}-r_t\ip{y_0'}{v'}\\
++v(\Tc)\Big(\ip{\phi_u}{\ell_\delta+\ell^T_\delta}+r_t\ell_\delta'(\Tc)+r_t\ell^{T\prime}_\delta(\Tc)\Big).
+\end{multline}
+Take $v=e$ in \eqref{eq:e-weak}. On the left, $\calB_r((e,e(\Tc)),(e,e(\Tc)))\ge\gamma(\norm e^2+e(\Tc)^2)+r_t\norm{e'}^2$ by Corollary~\ref{cor:coercive}. On the right, $\abs{m(t)-m(0)}\le L_mt$ gives $\norm{(m-m(0))\ell_\delta}\le L_m\abs{y_0(0)}\norm{te^{-t/\delta}}_{\Lt(0,\infty)}=\tfrac12L_m\abs{y_0(0)}\delta^{3/2}$, and likewise $\norm{(m-m(\Tc))\ell^T_\delta}\le\tfrac12L_m\abs{y_0(\Tc)-c_\star}\delta_T^{3/2}$. The bounded kernel gives $\norm{\calK_u\ell_\delta}\le\sqrt{\Tc}\norm{k_u}_{L^\infty}\norm{\ell_\delta}_{L^1}\le\sqrt{\Tc}\norm{k_u}_{L^\infty}\abs{y_0(0)}\delta$ and likewise for $\ell^T_\delta$. Young's inequality gives $r_t\abs{\ip{y_0'}{e'}}\le\tfrac{r_t}{2}\norm{y_0'}^2+\tfrac{r_t}{2}\norm{e'}^2$. The coefficient of $e(\Tc)$ is at most $\norm{\phi_u}_\infty(\norm{\ell_\delta}_{L^1}+\norm{\ell^T_\delta}_{L^1})+r_t\abs{y_0(0)}\delta^{-1}e^{-\Tc/\delta}+r_t\abs{y_0(\Tc)-c_\star}\delta_T^{-1}\le C\delta$, since $r_t/\delta_T=\sqrt{r_tm(\Tc)}$. Collecting, with $\delta_T\le\sqrt{m(0)/m(\Tc)}\,\delta$,
+\begin{equation}\label{eq:e-est}
+\gamma\big(\norm e^2+e(\Tc)^2\big)+\frac{r_t}{2}\norm{e'}^2\le C_1\delta\big(\norm e+\abs{e(\Tc)}\big)+C_2\delta^2 .
+\end{equation}
+Dropping the derivative term and solving the quadratic inequality gives $\norm e+\abs{e(\Tc)}\le C\delta$, which is \eqref{eq:layer-y} since $y_{r_t}(\Tc)-c_\star=e(\Tc)$ up to an exponentially small term. Inserting this back, $r_t\norm{e'}^2\le C\delta^2$, so $\norm{e'}\le C\delta/\sqrt{r_t}=C/\sqrt{m(0)}$, which is \eqref{eq:layer-a} because $e'=a_{r_t}-\widetilde y'$.
+
+For \eqref{eq:norm-y}, $y_{r_t}-y_0=e-\ell_\delta-\ell^T_\delta$ with $\norm{\ell_\delta}^2=\tfrac12y_0(0)^2\delta$, $\norm{\ell^T_\delta}^2=\tfrac12(y_0(\Tc)-c_\star)^2\delta_T$ up to exponentially small terms, $\ip{\ell_\delta}{\ell^T_\delta}$ exponentially small, and $\norm e\le C\delta$. Note that $\delta=r_t^{1/2}m(0)^{-1/2}$ and $\delta_T=r_t^{1/2}m(\Tc)^{-1/2}$. For \eqref{eq:norm-ra}, expand $\norm{a_{r_t}}^2=\norm{y_0'-\ell_\delta'-\ell^{T\prime}_\delta+e'}^2$. The terms are $\norm{\ell_\delta'}^2=y_0(0)^2/(2\delta)$, $\norm{\ell^{T\prime}_\delta}^2=(y_0(\Tc)-c_\star)^2/(2\delta_T)$, $\norm{y_0'}^2=O(1)$, $\norm{e'}^2=O(1)$, and the cross terms are $O(\delta^{-1/2})$ by Cauchy--Schwarz or exponentially small. Multiplying by $r_t$ gives $r_t\norm{a_{r_t}}^2=\tfrac12y_0(0)^2m(0)\delta+\tfrac12(y_0(\Tc)-c_\star)^2m(\Tc)\delta_T+O(\delta^{3/2})$, and $m(0)\delta=\sqrt{m(0)r_t}$, $m(\Tc)\delta_T=\sqrt{m(\Tc)r_t}$.
+
+For \eqref{eq:measure}, let $\varphi\in C^1([0,\Tc])$. Then $\ip{a_{r_t}}{\varphi}=\ip{y_0'}{\varphi}+\ip{\tfrac{y_0(0)}{\delta}e^{-t/\delta}}{\varphi}+\ip{\tfrac{c_\star-y_0(\Tc)}{\delta_T}e^{-(\Tc-t)/\delta_T}}{\varphi}+\ip{e'}{\varphi}$. The second term tends to $y_0(0)\varphi(0)$ and the third to $(c_\star-y_0(\Tc))\varphi(\Tc)$. The fourth equals $-\ip{e}{\varphi'}+e(\Tc)\varphi(\Tc)$, and $\abs{\ip e{\varphi'}}\le C\delta\norm{\varphi'}$ while $\abs{e(\Tc)}\le C\delta$. Hence $\ip{a_{r_t}}{\varphi}\to\ip{y_0'}{\varphi}+y_0(0)\varphi(0)+(c_\star-y_0(\Tc))\varphi(\Tc)$. The family $a_{r_t}$ is bounded in $L^1(\Ic)$ by $\norm{y_0'}_{L^1}+\abs{y_0(0)}+\abs{c_\star-y_0(\Tc)}+\sqrt{\Tc}\norm{e'}$, so the convergence extends to $\varphi\in C([0,\Tc])$ by density.
+\end{proof}
+
+\begin{corollary}[Fidelity gap and equipartition]\label{cor:fidelity}
+Let $F(y)=\tfrac12\norm{\calC_uy+\Phi_uy(\Tc)+d_s}^2$ on $H^1_L(\Ic)$ and $F_0:=\tfrac12\norm{\calC_uy_0+\Phi_uc_\star+d_s}^2$. Under Assumption~\ref{ass:layer}, $\inf_{H^1_L(\Ic)}F=F_0$ and, as $r_t\to0$,
+\begin{equation}\label{eq:fidelity}
+F(y_{r_t})-F_0=\tfrac12(\sigma_0+\sigma_T)\,r_t^{1/2}+O(r_t^{3/4}),\qquad \frac{r_t}{2}\norm{a_{r_t}}^2=\tfrac12(\sigma_0+\sigma_T)\,r_t^{1/2}+O(r_t^{3/4}).
+\end{equation}
+The fidelity loss and the regularization cost are equal at leading order, and each layer contributes its own share, $\tfrac12\sigma_0r_t^{1/2}$ at switch-on and $\tfrac12\sigma_Tr_t^{1/2}$ at switch-off.
+\end{corollary}
+
+\begin{proof}
+For $y\in H^1_L(\Ic)$, $F(y)-F_0=\tfrac12\calB_0((y-y_0,y(\Tc)-c_\star),(y-y_0,y(\Tc)-c_\star))$ by \eqref{eq:reduced}. This is nonnegative, and the infimum over $H^1_L(\Ic)$ is $F_0$ because $H^1_L(\Ic)$ is dense in $\Lt(\Ic)$ and prescribing the endpoint value costs arbitrarily little in $\Lt$. With $y_{r_t}-y_0=e-\ell_\delta-\ell^T_\delta$, $y_{r_t}(\Tc)-c_\star=e(\Tc)$, $\norm e+\abs{e(\Tc)}\le C\delta$, and the bounds on $\ell_\delta,\ell^T_\delta$ of the proof of the theorem,
+\begin{multline*}
+\tfrac12\calB_0\big((e-\ell_\delta-\ell^T_\delta,e(\Tc)),(e-\ell_\delta-\ell^T_\delta,e(\Tc))\big)=\tfrac12\ip{M_m\ell_\delta}{\ell_\delta}+\tfrac12\ip{M_m\ell^T_\delta}{\ell^T_\delta}+O(\delta^{3/2})\\
+=\tfrac14m(0)y_0(0)^2\delta+\tfrac14m(\Tc)(y_0(\Tc)-c_\star)^2\delta_T+O(\delta^{3/2}),
+\end{multline*}
+using $\abs{m-m(0)}\le L_mt$, the bounded kernel of $\calK_u$, and $\abs{\ip{\phi_u}{\ell_\delta+\ell^T_\delta}}\le C\delta$. The second identity in \eqref{eq:fidelity} is \eqref{eq:norm-ra} halved.
+\end{proof}
+
+\begin{remark}[The switch-off impulse]\label{rem:right}
+The switch-off term is absent when $\Tc=T$, and it is small whenever the uncontrolled field varies slowly over the footprint of the profile, because then the two normal equations of \eqref{eq:reduced} evaluated near $\Tc$ require nearly the same value, since the last step that the control emits and the leading edge of the frozen profile are the same signal. It is large when the profile overlaps the observation region, because the overlap acts instantly while the control is on and acts through radiation after it is off, and the two channels require different values of the deposited charge. Section~\ref{sec:numerics} shows both cases. The solution also has a weak layer in $y_{r_t}'$ at the right endpoint, which comes from the $O(\sqrt{r_t})$ mismatch in the Robin condition \eqref{eq:EL-strong}. Its amplitude in $y$ is $O(\delta)$, and the constant $C$ of \eqref{eq:layer-y} accounts for it.
+\end{remark}
+
+\begin{remark}[Cheap control]
+In the finite-dimensional cheap-control problem, the initial impulse appears when the control has relative degree one with respect to the output \cite{OMalleyJameson1975,Francis1979}. Here $\calC_u$ is the analogue of the direct feedthrough, and $m(0)>0$ means that an impulse in $a$ reaches the observation at order zero. The distributed observation adds the time dependence of $m$ and the compact part.
+\end{remark}
+
+\section{Echoes: profiles with two jumps}\label{sec:echo}
+
+When $q$ has two jumps at $\xi_1<\xi_2$, with separation $d:=\xi_2-\xi_1$, the operator $\calZ_u$ in \eqref{eq:Z} couples the control at time $s$ to the control at times $s\pm d$. We write $\beta:=\beta_{12}$, so that
+\begin{equation}\label{eq:Z2}
+(\calZ_uy)(s)=\beta(s)\,y(s+d)+\beta(s-d)\,y(s-d),\qquad \beta(s)=\tfrac12\jump{q}_1\jump{q}_2\,w_{12}(s),
+\end{equation}
+with $y$ extended by zero outside $\Ic$ and $\beta(s)=0$ for $s\notin[0,\Tc-d]$. Two consequences follow. First, the reduced equation $\calW_uy_0+\phi_uc_\star=f_u$ is no longer local, and $\calZ_u$ transports a discontinuity of the extended $y_0$ at one time, in particular the jump from $0$ to $y_0(0)$ at the origin, to the times $d,2d,\dots$, so the reduced primitive is discontinuous. Second, $\calZ_u$ transports the layer of $y_{r_t}$ at $t=0$ to the same times, where $y_{r_t}$ must smooth the discontinuities of $y_0$ over the width $\delta$, and the layers at all these times are coupled at leading order. We call the resulting secondary layers echoes.
+
+\begin{assumption}\label{ass:two}
+$q\in\PW$ with $J=2$; $m(s)\ge m_{\min}>0$ on $\Ic$; $(y,c)\mapsto\calC_uy+\Phi_uc$ is injective; $d_s$ is Lipschitz on $\overline{\calO\times I}$; and there is $\theta\in(0,1]$ such that
+\begin{equation}\label{eq:dominance}
+\abs{\beta(s)}+\abs{\beta(s-d)}\le(1-\theta)\,m(s)\qquad\text{for all }s\in\Ic .
+\end{equation}
+\end{assumption}
+
+Condition \eqref{eq:dominance} says that the multiplier dominates the two shifts pointwise. It is a condition on the geometry alone, computable from \eqref{eq:wjk} and \eqref{eq:m}. For two jumps of equal magnitude it holds with any $\theta\le\int_\calO\abs q^2/\sup m$, because $w_{12}(s)+w_{12}(s-d)\le\nu_1(s)+\nu_2(s)$ (the set defining $w_{12}(s-d)$ is the set defining $\nu_2(s)$ on the right and $\nu_1(s)$ on the left, and the set defining $w_{12}(s)$ is contained in both), so that $\abs{\beta(s)}+\abs{\beta(s-d)}\le m(s)-\int_\calO\abs q^2$. For jumps of unequal magnitude the same inequality gives $\abs{\beta(s)}+\abs{\beta(s-d)}\le m(s)-\int_\calO\abs q^2+\tfrac14\abs{\jump{q}_1^2-\jump{q}_2^2}\,\abs{\nu_1(s)-\nu_2(s)}$ with $\abs{\nu_1-\nu_2}\le2d$, so \eqref{eq:dominance} holds when the overlap is large compared with $d\,\abs{\jump{q}_1^2-\jump{q}_2^2}$. These bounds are crude. In the configuration of Section~\ref{sec:numerics} the direct computation gives $\theta=0.25$, and the bounds do not give a positive $\theta$.
+
+\begin{lemma}[Coercivity, two jumps]\label{lem:coercive2}
+Under Assumption~\ref{ass:two}, $\ip{(M_m+\calZ_u)y}{y}\ge\theta\ip{M_my}{y}\ge\theta m_{\min}\norm y^2$ for all $y\in\Lt(\Ic)$, and there is $\gamma>0$ with $\calB_0((y,c),(y,c))\ge\gamma(\norm y^2+c^2)$ for all $(y,c)$. In particular the reduced pair $(y_0,c_\star)$ of \eqref{eq:reduced} exists and is unique.
+\end{lemma}
+
+\begin{proof}
+Let $B:=M_m^{-1/2}\calZ_uM_m^{-1/2}$. Its kernel is the symmetric measure $K(s,s')=\frac{\beta(s)}{\sqrt{m(s)m(s+d)}}\delta(s'-s-d)+\frac{\beta(s-d)}{\sqrt{m(s)m(s-d)}}\delta(s'-s+d)$, and with the weight $p=\sqrt m$ one has $\int\abs{K(s,s')}p(s')\dd s'=(\abs{\beta(s)}+\abs{\beta(s-d)})/\sqrt{m(s)}\le(1-\theta)p(s)$ by \eqref{eq:dominance}. Schur's test \cite[Thm.~5.2]{HalmosSunder} gives $\norm B\le1-\theta$, hence $\ip{(M_m+\calZ_u)y}{y}=\ip{(I+B)M_m^{1/2}y}{M_m^{1/2}y}\ge\theta\norm{M_m^{1/2}y}^2$. The essential spectrum of the operator of $\calB_0$ is that of $(M_m+\calZ_u)\oplus\norm{\Phi_u}^2$, contained in $[\theta m_{\min},\infty)$, and injectivity excludes the eigenvalue $0$ as in Corollary~\ref{cor:coercive}.
+\end{proof}
+
+\subsection{The reduced primitive and its jumps}
+Let
+\begin{equation}\label{eq:lattice}
+\Lambda:=\big(d\N\cup(\Tc-d\N)\big)\cap(0,\Tc),\qquad \Lambda_*:=\{0\}\cup\Lambda ,
+\end{equation}
+a finite set. The switch-on mismatch at the origin seeds the first family, and the switch-off mismatch at the right end of the control window seeds the second. The second family is absent when $\beta=0$ on $(\Tc-d,\Tc)$, which is the case when $\Tc=T$ since $w_{12}(T-d)=0$. We write $\jump{y}_t:=y(t^+)-y(t^-)$ for one-sided limits, with the conventions
+\begin{equation}\label{eq:seeds}
+\jump{y_0}_0:=y_0(0^+),\qquad \jump{y_0}_{\Tc}:=c_\star-y_0(\Tc^-),\qquad \jump{y_0}_t:=0\ \text{ for }t\notin\Lambda_*\cup\{\Tc\},
+\end{equation}
+which are the jumps of the function equal to $0$ before the switch-on, to $y_0$ on $\Ic$, and to the switch-off value $c_\star$ after $\Tc$.
+
+\begin{lemma}[Structure of $y_0$]\label{lem:y0-two}
+Under Assumption~\ref{ass:two}, $y_0$ is in $H^1$ on each component of $\Ic\setminus\Lambda$, has one-sided limits at every point of $\Lambda_*\cup\{\Tc\}$, and its jumps $c_t:=\jump{y_0}_t$ satisfy
+\begin{equation}\label{eq:jump-system}
+m(t)\,c_t+\beta(t)\,c_{t+d}+\beta(t-d)\,c_{t-d}=0\qquad\text{for every }t\in\Lambda ,
+\end{equation}
+with $c_0=y_0(0^+)$ and $c_{\Tc}=c_\star-y_0(\Tc^-)$ as data. The system \eqref{eq:jump-system} is uniquely solvable, and when $\beta=0$ on $(\Tc-d,\Tc)$ its solution satisfies $\abs{c_{nd}}\le(1-\theta)^n\abs{c_0}$.
+\end{lemma}
+
+\begin{proof}
+Write the first equation of \eqref{eq:reduced} as $(I+M_m^{-1}\calZ_u)y_0=g$ with $g:=M_m^{-1}(f_u-\calK_uy_0-\phi_uc_\star)$, which by Lemma~\ref{lem:reg} and the Lipschitz continuity of $m\ge m_{\min}$ is in $H^1$ on $(0,\Tc-d)$ and on $(\Tc-d,\Tc)$, with a jump of $-\beta(\Tc-d)c_\star/m(\Tc-d)$ at $\Tc-d$. Fix $\sigma\in(0,d)$ and let $Y_n(\sigma):=y_0(\sigma+nd)$ for $0\le n\le N(\sigma):=\max\{n:\sigma+nd<\Tc\}$. The integer $N(\sigma)$ equals $N_*:=\lfloor\Tc/d\rfloor$ for $\sigma<\sigma^*:=\Tc-N_*d$ and $N_*-1$ for $\sigma>\sigma^*$. Since $\calZ_u$ shifts by exactly $\pm d$, the equation decouples along the fibers $\{\sigma+nd\}$, and for a.e.\ $\sigma$,
+\[
+Y_n+\frac{\beta(\sigma+nd)}{m(\sigma+nd)}Y_{n+1}+\frac{\beta(\sigma+(n-1)d)}{m(\sigma+nd)}Y_{n-1}=G_n(\sigma),\qquad 0\le n\le N(\sigma),
+\]
+with $Y_{-1}=Y_{N(\sigma)+1}:=0$ and $G_n(\sigma)=g(\sigma+nd)$. The matrix of this system is $B(\sigma)=I+D(\sigma)^{-1}\mathcal B(\sigma)$ with $D=\operatorname{diag}(m(\sigma+nd))$ and $\mathcal B$ symmetric tridiagonal with off-diagonal entries $\beta(\sigma+nd)$. The finite-dimensional Schur test with weight $\sqrt{m(\sigma+nd)}$, as in Lemma~\ref{lem:coercive2}, gives $\norm{D^{-1/2}\mathcal BD^{-1/2}}\le1-\theta$ and hence $\norm{B(\sigma)^{-1}}\le\theta^{-1}\sqrt{\max m/m_{\min}}$ uniformly in $\sigma$. On each of the intervals $(0,\sigma^*)$ and $(\sigma^*,d)$ the dimension is fixed, $B(\sigma)$ is Lipschitz in $\sigma$, and $G$ is in $H^1$ (the jump of $g$ at $\Tc-d$ is at $\sigma=\sigma^*$ if $\Tc-d$ is on the lattice, which it is), so $Y=B^{-1}G$ is in $H^1$ there with all one-sided limits at $0$, $\sigma^*$ and $d$. Unfolding, $y_0$ is in $H^1$ on every interval between consecutive points of $\Lambda_*\cup\{\Tc\}$ and has one-sided limits at those points. Taking one-sided limits in $m\,y_0+\calZ_uy_0+\phi_uc_\star=f_u-\calK_uy_0$ at $t\in\Lambda$, whose right side is continuous, gives \eqref{eq:jump-system}. At $t\ne\Tc-d$ the term $\phi_uc_\star$ is continuous and the zero extension of $y_0$ beyond $\Tc$ contributes $-\beta(\Tc-d)y_0(\Tc^-)$ only at $t=\Tc-d$, where $\phi_uc_\star$ jumps by $\beta(\Tc-d)c_\star$ (Lemma~\ref{lem:reg}). The two combine into $\beta(\Tc-d)\,c_{\Tc}$ with $c_{\Tc}=c_\star-y_0(\Tc^-)$, which is the convention \eqref{eq:seeds}.
+
+The matrix of \eqref{eq:jump-system}, with $c_0$ and $c_{\Tc}$ moved to the right side, is of the same form as $B(\sigma)$ and is invertible. If $\beta=0$ on $(\Tc-d,\Tc)$ then $\Lambda=\{nd\}$ and $c_{\Tc}$ does not enter. Let $M_k:=\max_{n\ge k}\abs{c_{nd}}$. Row $n\ge1$ of \eqref{eq:jump-system} and \eqref{eq:dominance} at $s=nd$ give $\abs{c_{nd}}\le(1-\theta)\max(\abs{c_{(n-1)d}},\abs{c_{(n+1)d}})$, so $M_k\le(1-\theta)\max(M_{k-1},M_k)$, which forces $M_k\le(1-\theta)M_{k-1}$ and hence $\abs{c_{nd}}\le M_n\le(1-\theta)^n\abs{c_0}$.
+\end{proof}
+
+The jump relation \eqref{eq:jump-system} has the same physical meaning as $m$. The step that the first jump emits at time $t-d$ and the step that the second jump emits at time $t$ arrive in $\calO$ together, and the optimal control balances them. The sign of $\jump{q}_1\jump{q}_2$ determines whether the echo has the sign of the seed or the opposite one. The switch-off seed is the mass of the switch-off impulse of Theorem~\ref{thm:layer}, and it enters through the jump of $\phi_u$. The frozen profile that radiates after $\Tc$ has the same step pair as the control, and the echo at $\Tc-d$ balances its leading edge.
+
+\subsection{Uniform bounds and the impulsive limit}
+
+\begin{theorem}[Echoes]\label{thm:echo}
+Under Assumption~\ref{ass:two} there is $C>0$ such that for $0<r_t\le1$,
+\begin{equation}\label{eq:echo-bounds}
+\norm{y_{r_t}}_{L^\infty(\Ic)}+\norm{a_{r_t}}_{L^1(\Ic)}\le C,\qquad
+\norm{y_{r_t}-y_0}_{\Lt(\Ic)}\le C\,r_t^{1/4},\qquad r_t\norm{a_{r_t}}^2_{\Lt(\Ic)}\le C\,r_t^{1/2} ,
+\end{equation}
+and if $y_0(0)\ne0$ also $\norm{y_{r_t}-y_0}_{\Lt(\Ic)}\ge c\,r_t^{1/4}$ with $c>0$. Moreover $y_{r_t}(\Tc)\to c_\star$ and
+\begin{equation}\label{eq:echo-measure}
+a_{r_t}\dd t\ \stackrel{*}{\rightharpoonup}\ y_0'\dd t+\sum_{t\in\Lambda_*\cup\{\Tc\}}c_t\,\delta_t\qquad\text{in }\calM([0,\Tc]),
+\end{equation}
+where $y_0'$ is the a.e.\ derivative of $y_0$. The atoms of the limit are the switch-on impulse $c_0$, the echoes $c_t$, $t\in\Lambda$, and the switch-off impulse $c_{\Tc}$.
+\end{theorem}
+
+\begin{proof}
+\emph{Energy comparison.} Let $F$ and $F_0$ be as in Corollary~\ref{cor:fidelity}, so that $F(y)-F_0=\tfrac12\calB_0((y-y_0,y(\Tc)-c_\star),(y-y_0,y(\Tc)-c_\star))$ for $y\in H^1_L(\Ic)$. Let $\eta:=\sqrt{r_t}$ and let $\widetilde y$ be $y_0$ with the jump at each $t\in\Lambda_*$ replaced by a linear ramp over $(t,t+\eta)$, starting from $0$ at $t=0$, and with a ramp from $y_0(\Tc-\eta)$ to $c_\star$ over $(\Tc-\eta,\Tc)$. Then $\widetilde y\in H^1_L(\Ic)$, $\widetilde y(\Tc)=c_\star$, $\norm{\widetilde y-y_0}^2\le C\eta$ and $\norm{\widetilde y'}^2\le C/\eta$, so minimality of $y_{r_t}$ and Lemma~\ref{lem:coercive2} give
+\begin{multline*}
+\tfrac\gamma2\Big(\norm{y_{r_t}-y_0}^2+\big(y_{r_t}(\Tc)-c_\star\big)^2\Big)+\tfrac{r_t}2\norm{a_{r_t}}^2\le F(y_{r_t})-F_0+\tfrac{r_t}2\norm{y_{r_t}'}^2\\
+\le F(\widetilde y)-F_0+\tfrac{r_t}2\norm{\widetilde y'}^2\le C\eta+Cr_t/\eta=C\sqrt{r_t}.
+\end{multline*}
+This is the second and third bound in \eqref{eq:echo-bounds}, together with $y_{r_t}(\Tc)\to c_\star$.
+
+\emph{Lower bound.} Let $y_0(0)\ne0$ and let $\epsilon_0>0$ be such that $\abs{y_0(t)}\ge\tfrac12\abs{y_0(0)}$ on $(0,\epsilon_0)$, which exists since $y_0$ is continuous on $(0,\min\Lambda)$. Since $y_{r_t}(0)=0$, $\abs{y_{r_t}(t)}\le\sqrt t\norm{a_{r_t}}\le C\sqrt t\,r_t^{-1/4}$. With $\epsilon:=\min(\epsilon_0,y_0(0)^2r_t^{1/2}/(16C^2))$ the integrand of $\norm{y_{r_t}-y_0}^2$ is at least $y_0(0)^2/16$ on $(0,\epsilon)$, so $\norm{y_{r_t}-y_0}^2\ge\epsilon\,y_0(0)^2/16$, which is $c\,r_t^{1/2}$ for small $r_t$.
+
+\emph{Sup bound.} Set $h:=f_u-\calK_uy_{r_t}-\phi_uy_{r_t}(\Tc)-\calZ_uy_{r_t}$, so that $-r_ty_{r_t}''+my_{r_t}=h$ by \eqref{eq:EL-strong}, and let $C_0:=\norm{f_u}_\infty+\sup_{r_t}\big(\norm{\calK_uy_{r_t}}_{L^\infty}+\norm{\phi_u}_\infty\abs{y_{r_t}(\Tc)}+\abs{c^*(y_{r_t})}\big)$, which is finite by Lemma~\ref{lem:reg}, \eqref{eq:cstar}, and the bounds just proved. Let $M:=\max_{\Ic}y_{r_t}$ and suppose $M>\max\big(C_0/(\theta m_{\min}),C_0\big)$ and $M\ge\max_{\Ic}(-y_{r_t})$. The maximum is not attained at $\Tc$, because there $y_{r_t}'(\Tc)\ge0$ would give $y_{r_t}(\Tc)\le c^*(y_{r_t})\le C_0$ by the Robin condition in \eqref{eq:EL-strong}. Choose $K$ with $\max\big((1-\theta)M+C_0/m_{\min},\,y_{r_t}(\Tc)\big)<K<M$, which is possible since $\theta M>C_0/m_{\min}$, and test \eqref{eq:EL} with $v=(y_{r_t}-K)_+$, which vanishes at both endpoints, so that
+\[
+\int_{\Ic}(my_{r_t}-h)(y_{r_t}-K)_+\dd s+r_t\int_{\Ic}\abs{((y_{r_t}-K)_+)'}^2\dd s=0 .
+\]
+On the set $\{y_{r_t}>K\}$,
+\[
+my_{r_t}-h\ge mK-C_0-\big(\abs{\beta(s)}+\abs{\beta(s-d)}\big)M\ge mK-C_0-(1-\theta)mM>0 ,
+\]
+and the set has positive measure, so the identity fails. Hence $\max y_{r_t}\le\max(C_0/(\theta m_{\min}),C_0)$, and the same argument for $-y_{r_t}$ gives the sup bound.
+
+\emph{Total variation bound.} Let $z:=a_{r_t}=y_{r_t}'$. Differentiating \eqref{eq:EL-strong} in the sense of distributions,
+\[
+-r_tz''+mz=F:=f_u'-m'y_{r_t}-(\calK_uy_{r_t})'-\phi_u'\,y_{r_t}(\Tc)-(\calZ_uy_{r_t})' ,
+\]
+where $(\calZ_uy_{r_t})'=\beta'y_{r_t}(\cdot+d)+\beta z(\cdot+d)+\beta'(\cdot-d)y_{r_t}(\cdot-d)+\beta(\cdot-d)z(\cdot-d)$ plus the atom $-\beta(\Tc-d)y_{r_t}(\Tc)\delta_{\Tc-d}$ produced by the zero extension at $\Tc$, while $\phi_u'$ has the atom $\beta(\Tc-d)\delta_{\Tc-d}$ of Lemma~\ref{lem:reg}. The two atoms cancel, and the atom at $d$ has mass $\beta(0)y_{r_t}(0)=0$. Thus $F\in L^2(\Ic)$ and $z\in H^2(\Ic)$. Moreover $r_tz'=my_{r_t}-h$ is bounded on $\Ic$ uniformly in $r_t$ by the sup bound. Let $\phi_\epsilon$ be a smooth nondecreasing odd approximation of the sign function with $\phi_\epsilon(0)=0$. Multiplying by $\phi_\epsilon(z)$, integrating over $\Ic$, and integrating by parts,
+\[
+\int_{\Ic}mz\,\phi_\epsilon(z)=\int_{\Ic}F\,\phi_\epsilon(z)+r_t\big[\phi_\epsilon(z)z'\big]_{0}^{\Tc}-r_t\int_{\Ic}\phi_\epsilon'(z)\abs{z'}^2 .
+\]
+The last term is nonpositive and the boundary term is at most $2\sup_{\Ic}\abs{r_tz'}\le C$. Letting $\epsilon\to0$,
+\[
+\int_{\Ic}m\abs z\le\norm{F}_{L^1}+C .
+\]
+By Lemma~\ref{lem:reg}, the sup bound, and the Lipschitz continuity of $m$ and $\beta$, every term of $F$ except the two shifted copies of $z$ is bounded in $L^1$ uniformly in $r_t$, while
+\begin{multline*}
+\int_{\Ic}\big(\abs{\beta(s)}\abs{z(s+d)}+\abs{\beta(s-d)}\abs{z(s-d)}\big)\dd s\\
+=\int_{\Ic}\big(\abs{\beta(s'-d)}+\abs{\beta(s')}\big)\abs{z(s')}\dd s'\le(1-\theta)\int_{\Ic}m\abs z
+\end{multline*}
+by \eqref{eq:dominance}. Hence $\theta\,m_{\min}\norm{z}_{L^1}\le\theta\int m\abs z\le C$.
+
+\emph{The limit.} Let $\varphi\in C^1([0,\Tc])$. Since $y_{r_t}(0)=0$, $\int_{\Ic}a_{r_t}\varphi=y_{r_t}(\Tc)\varphi(\Tc)-\int_{\Ic}y_{r_t}\varphi'\to c_\star\varphi(\Tc)-\int_{\Ic}y_0\varphi'$ by the energy comparison. By Lemma~\ref{lem:y0-two}, $y_0$ is piecewise $H^1$ with jumps $c_t$ at $t\in\Lambda$ and one-sided limits $y_0(0^+)=c_0$ and $y_0(\Tc^-)=c_\star-c_{\Tc}$, so integration by parts on each piece gives $c_\star\varphi(\Tc)-\int_{\Ic}y_0\varphi'=\int_{\Ic}y_0'\varphi+\sum_{t\in\Lambda_*\cup\{\Tc\}}c_t\varphi(t)$. The uniform $L^1$ bound extends the convergence to continuous $\varphi$ by density.
+\end{proof}
+
+\subsection{The layer profiles}
+Theorem~\ref{thm:echo} identifies the masses of the impulses. It does not give the shapes of their layers, and these shapes are coupled. Let $\delta=\sqrt{r_t/m(0)}$ as before and $\Lambda^*:=\Lambda_*\cup\{\Tc\}$. We seek $y_{r_t}\approx y_0-\sum_{t\in\Lambda^*}u_t\big((s-t)/\delta\big)$ with profiles $u_t(\tau)$ on the fast scale, where $u_0$ is defined for $\tau>0$ and set to zero for $\tau<0$, $u_{\Tc}$ is defined for $\tau<0$ and set to zero for $\tau>0$, and $u_t$ for $t\in\Lambda$ is defined on $\R\setminus\{0\}$. We use the convention $u_\tau:=0$ for $\tau\notin\Lambda^*$.
+
+\begin{theorem}[Layer profiles]\label{thm:profiles}
+Under Assumption~\ref{ass:two}, the system
+\begin{equation}\label{eq:fast}
+m(0)\,u_t''(\tau)=m(t)\,u_t(\tau)+\beta(t)\,u_{t+d}(\tau)+\beta(t-d)\,u_{t-d}(\tau),\qquad t\in\Lambda^*,\ \tau\ne0 ,
+\end{equation}
+with the conditions $u_0(0^+)=c_0$, $u_{\Tc}(0^-)=-c_{\Tc}$, $\jump{u_t}_0=c_t$ and $\jump{u_t'}_0=0$ for $t\in\Lambda$, and $u_t(\tau)\to0$ as $\abs\tau\to\infty$, has a unique solution, and each $u_t$ is a finite sum of decaying exponentials on each side of $\tau=0$. There is $C>0$ such that for $0<r_t\le m(0)$,
+\begin{align}
+\Big\|y_{r_t}-y_0+\sum_{t\in\Lambda^*}u_t\big(\tfrac{\cdot-t}{\delta}\big)\Big\|_{\Lt(\Ic)}&\le C\delta,\label{eq:profiles-y}\\
+\Big\|a_{r_t}-y_0'+\frac1\delta\sum_{t\in\Lambda^*}u_t'\big(\tfrac{\cdot-t}{\delta}\big)\Big\|_{\Lt(\Ic)}&\le C.\label{eq:profiles-a}
+\end{align}
+When $J=1$ the system reduces to $u_0=c_0e^{-\tau}$ and $u_{\Tc}=-c_{\Tc}e^{\tau\sqrt{m(\Tc)/m(0)}}$, and \eqref{eq:profiles-y} is \eqref{eq:layer-y}.
+\end{theorem}
+
+\begin{proof}
+\emph{The fast system.} Order $\Lambda^*=\{t_0=0<t_1<\dots<t_N<t_{N+1}=\Tc\}$ and let $A$ be the symmetric matrix indexed by $\Lambda^*$ with diagonal $m(t_n)$ and entries $\beta(t_n)$ between $t_n$ and $t_n+d$ whenever both lie in $\Lambda^*$. On $\tau>0$, \eqref{eq:fast} is $m(0)u''=A^+u$ for the components $t\in\Lambda_*$, with $A^+$ the principal submatrix of $A$ obtained by deleting the index $\Tc$, and on $\tau<0$ it is $m(0)u''=A^-u$ for the components $t\in\Lambda\cup\{\Tc\}$, with $A^-$ obtained by deleting the index $0$. By the finite-dimensional Schur test of Lemma~\ref{lem:y0-two}, $A^\pm\ge\theta\operatorname{diag}(m(t_n))>0$. Decaying solutions on $\tau>0$ are $\sum_k\alpha_ke^{-\tau\sqrt{\lambda_k/m(0)}}v_k$ over the eigenpairs of $A^+$, with $N+1$ free coefficients, and on $\tau<0$ they are $\sum_k\gamma_ke^{\tau\sqrt{\lambda^-_k/m(0)}}v^-_k$, with $N+1$ free coefficients. The $N+2$ conditions on the values of $u$ at $\tau=0$ and the $N$ continuity conditions on $u'$ form a square linear system. If its data vanish, a solution $u$ is continuous with continuous derivative at $\tau=0$ for $t\in\Lambda$, decays at both ends, and satisfies $u_0(0^+)=0$ and $u_{\Tc}(0^-)=0$. Multiplying \eqref{eq:fast} by $u$, integrating over $\R$, and integrating by parts, the boundary terms vanish and $\int(m(0)\abs{u'}^2+u^{\mathsf T}A^\pm u)=0$, so $u=0$. Hence the system is uniquely solvable.
+
+\emph{The ansatz.} Set $\ell_t(s):=u_t((s-t)/\delta)$ for $t\in\Lambda^*$ and $\widetilde y:=y_0-\sum_t\ell_t-\epsilon_\delta\psi$, where $\psi\in C^\infty_c([0,\Tc))$ is fixed with $\psi(0)=1$ and $\epsilon_\delta:=-\sum_{t\in\Lambda^*\setminus\{0\}}u_t(-t/\delta)=O(e^{-c/\delta})$ corrects the value at the origin. Since the jump of $\ell_t$ at $t\in\Lambda$ equals $c_t$, the jump of $y_0$ there, and since $\ell_t'$ is continuous at $t$, $\widetilde y$ is in $H^1_L(\Ic)$ with a.e.\ derivative $\widetilde y'=y_0'-\sum\ell_t'-\epsilon_\delta\psi'$, and $\widetilde y(\Tc)=y_0(\Tc^-)-u_{\Tc}(0^-)=c_\star$ up to exponentially small terms.
+
+\emph{The residual.} With $e:=y_{r_t}-\widetilde y$, \eqref{eq:e-weak} holds with $\rho(v)=\ip{\calW_u(\sum_t\ell_t+\epsilon_\delta\psi)}{v}+v(\Tc)\ip{\phi_u}{\sum_t\ell_t+\epsilon_\delta\psi}-r_t\ip{y_0'}{v'}+r_t\sum_t\ip{\ell_t'}{v'}+r_t\epsilon_\delta\ip{\psi'}{v'}$, the term with $v(\Tc)$ being bounded by $C\delta\abs{v(\Tc)}$ as in the proof of Theorem~\ref{thm:layer}. Integrating by parts, $r_t\ip{\ell_t'}{v'}=r_t\ell_t'(\Tc)v(\Tc)-r_t\ip{\ell_t''}{v}$, where a term at $s=t$ does not appear because $\ell_t'$ is continuous there, and $r_t\ell_t''=m(0)u_t''((\cdot-t)/\delta)$. Inserting \eqref{eq:fast} and using $u_{t+d}((s-t)/\delta)=\ell_{t+d}(s+d)$, $u_{t-d}((s-t)/\delta)=\ell_{t-d}(s-d)$,
+\[
+r_t\sum_t\ip{\ell_t''}{v}=\sum_t\ip{m(t)\ell_t+\beta(t)\ell_{t+d}(\cdot+d)+\beta(t-d)\ell_{t-d}(\cdot-d)}{v}.
+\]
+On the other hand $\calW_u\sum_t\ell_t=\sum_t\big(m\ell_t+\beta(\cdot)\ell_t(\cdot+d)+\beta(\cdot-d)\ell_t(\cdot-d)+\calK_u\ell_t\big)$. Reindexing the shifted sums by $t\mapsto t\pm d$ and subtracting,
+\begin{multline*}
+\rho(v)=\sum_t\ip{(m-m(t))\ell_t}{v}+\sum_t\ip{(\beta-\beta(t-d))\ell_t(\cdot+d)}{v}+\sum_t\ip{(\beta(\cdot-d)-\beta(t))\ell_t(\cdot-d)}{v}\\
++\sum_t\ip{\calK_u\ell_t}{v}-r_t\ip{y_0'}{v'}+R(v),
+\end{multline*}
+where $R(v)$ collects $r_t\sum_t\ell_t'(\Tc)v(\Tc)$, which is bounded by $C\delta\abs{v(\Tc)}$ since $r_t\ell_{\Tc}'(\Tc)=O(\sqrt{r_t})$ and the other derivatives at $\Tc$ are exponentially small, the terms with $\epsilon_\delta$, the term $v(\Tc)\ip{\phi_u}{\cdot}$ above, and the shifted terms whose index $t\pm d$ falls outside $\Lambda^*$. In the last case $\ell_t(\cdot\pm d)$ is evaluated outside $\Ic$ or at a point where $\beta$ vanishes, so these terms involve the exponentially small tails of the profiles, and $\abs{R(v)}\le C\delta\abs{v(\Tc)}+Ce^{-c/\delta}\norm{v}_{H^1}$. The function $\ell_t(\cdot+d)$ is concentrated at $s=t-d$ and $\beta$ is Lipschitz, so $\norm{(\beta-\beta(t-d))\ell_t(\cdot+d)}\le C\delta^{3/2}$, and likewise for the other two Lipschitz terms. The bounded kernel gives $\norm{\calK_u\ell_t}\le C\delta$, and Young's inequality with the piecewise $H^1$ regularity of $y_0$ bounds the term $r_t\ip{y_0'}{e'}$. Taking $v=e$, using Lemma~\ref{lem:coercive2} for the left side, which controls $\norm e^2+e(\Tc)^2$, and absorbing the terms with $e(\Tc)$ as in the proof of Theorem~\ref{thm:layer}, gives \eqref{eq:e-est} with new constants, and the conclusions follow.
+\end{proof}
+
+The primary layer is no longer $c_0e^{-\tau}$. The component $u_0$ of the solution of \eqref{eq:fast} is a sum of exponentials with rates $\sqrt{\lambda_k/m(0)}$ and its initial slope $u_0'(0^+)$ differs from $-c_0$ by a factor that the coupling determines. In the configuration of Section~\ref{sec:numerics} this factor is $0.91$, and a width estimate based on the exponential ansatz is off by $20\%$ for this reason while the fast system reproduces the computed layer to $1\%$.
+
+\begin{remark}[More than two jumps]
+For $J\ge3$ the shifts are by the separations $d_{jk}$, the dominance condition \eqref{eq:dominance} becomes $\sum_{j<k}(\abs{\beta_{jk}(s)}+\abs{\beta_{jk}(s-d_{jk})})\le(1-\theta)m(s)$, and Lemma~\ref{lem:coercive2} and the bounds of Theorem~\ref{thm:echo} hold with the same proofs. The jump set of $y_0$ is the orbit of the seeds under $t\mapsto t\pm d_{jk}$, which is finite when the separations are commensurate and may be infinite otherwise. In the latter case $y_0$ is still of bounded variation, as the limit of the uniformly $BV$ family $y_{r_t}$, and \eqref{eq:echo-measure} holds with the atomic part of $Dy_0$ in place of the finite sum.
+\end{remark}
+
+\section{Spectral form}\label{sec:spectral}
+
+The temporal Hessian is $\calH_u:=\calA_u^*\calA_u=\calV^*\calW_u\calV$, a compact nonnegative operator on $\Lt(\Ic)$ with eigenvalues $\mu_1\ge\mu_2\ge\dots$. The adjoint of $\calV$ is $(\calV^*h)(t)=\int_t^{\Tc}h$, and with
+\begin{equation}\label{eq:omega}
+\omega_k:=\frac{(k-\tfrac12)\pi}{\Tc},\qquad \phi_k(t)=\sqrt{\tfrac2{\Tc}}\cos(\omega_kt),\qquad \psi_k(t)=\sqrt{\tfrac2{\Tc}}\sin(\omega_kt),
+\end{equation}
+one has $\calV\phi_k=\omega_k^{-1}\psi_k$, so the singular values of $\calV$ are $\omega_k^{-1}$.
+
+\begin{proposition}[Weyl law]\label{prop:wkb}
+Let $q\in\PW$ with $J\le1$ and $m$ continuous and positive on $[0,\Tc]$. Then
+\begin{equation}\label{eq:wkb}
+\mu_k(\calH_u)=\frac{m_{\rm eff}}{\omega_k^2}\,(1+o(1)),\qquad m_{\rm eff}:=\Big(\frac1{\Tc}\int_0^{\Tc}\sqrt{m(s)}\dd s\Big)^2 .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Write $\calH_u=A+B$ with $A=\calV^*M_m\calV$ and $B=\calV^*\calK_u\calV$.
+
+Eigenvalues of $A$. If $A\,a=\mu a$ and $y=\calV a$, then applying $(\calV^*)^{-1}=-\dd/\dd t$ (on functions vanishing at $\Tc$) gives $m\,y=-\mu\,a'=-\mu y''$, with $y(0)=0$ from $y=\calV a$ and $y'(\Tc)=a(\Tc)=0$ from $(\calV^*h)(\Tc)=0$. Thus $\mu^{-1}$ runs through the eigenvalues $\lambda_k$ of the Sturm--Liouville problem $-y''=\lambda m y$, $y(0)=0$, $y'(\Tc)=0$. For continuous positive $m$ the Weyl asymptotics $\sqrt{\lambda_k}\int_0^{\Tc}\sqrt m=k\pi(1+o(1))$ follow from the max--min comparison with piecewise constant coefficients \cite[Ch.~VI, \S4]{CourantHilbert}, i.e.\ $\mu_k(A)=(\int_0^{\Tc}\sqrt m)^2/(\pi^2k^2)(1+o(1))=m_{\rm eff}\,\omega_k^{-2}(1+o(1))$.
+
+Singular values of $B$. For compact operators, $s_{i+j+l-2}(XYZ)\le s_i(X)s_j(Y)s_l(Z)$. With $i=j=l=k$, $s_{3k-2}(B)\le\omega_k^{-2}s_k(\calK_u)=o(k^{-2})$ because $s_k(\calK_u)\to0$, and since $s_n(B)$ is nonincreasing, $s_n(B)=o(n^{-2})$ for all $n$.
+
+Perturbation. For compact self-adjoint operators, Weyl's inequality \cite[Ch.~11]{BirmanSolomyak} $\lambda_{i+j-1}(X+Y)\le\lambda_i(X)+\lambda_j(Y)$ holds for the decreasing eigenvalue sequences. Fix $\varepsilon\in(0,1)$ and let $j=\lceil\varepsilon k\rceil$. Then $\mu_{k+j-1}(\calH_u)\le\mu_k(A)+s_j(B)=m_{\rm eff}\omega_k^{-2}(1+o(1))$, hence $\limsup_n\mu_n(\calH_u)\,n^2\le m_{\rm eff}(\Tc/\pi)^2(1+\varepsilon)^2$. Applying the same inequality to $A=\calH_u+(-B)$ gives $\mu_k(\calH_u)\ge\mu_{k+j-1}(A)-s_j(B)$, hence $\liminf_n\mu_n(\calH_u)\,n^2\ge m_{\rm eff}(\Tc/\pi)^2(1+\varepsilon)^{-2}$. Since $\varepsilon$ is arbitrary, $\mu_n(\calH_u)n^2\to m_{\rm eff}(\Tc/\pi)^2$, which is \eqref{eq:wkb}.
+\end{proof}
+
+\begin{remark}[Two averages of $m$]\label{rem:two-averages}
+The crossover index at which $\mu_k\sim r_t$ is $k_*\sim\sqrt{m_{\rm eff}/r_t}\,\Tc/\pi$, with temporal frequency $\omega_*\sim\sqrt{m_{\rm eff}/r_t}$. The layer width is $\sqrt{r_t/m(0)}$. The spectral cutoff depends on the mean of $\sqrt m$ over the window, while the layer depends on $m$ at the endpoint. The two scales coincide when $m$ is constant, which is the case of \cite{Adriazola2022} and of the model problem of Section~\ref{sec:model}.
+\end{remark}
+
+\begin{remark}[Two jumps]\label{rem:wkb2}
+With two jumps, $A=\calV^*(M_m+\calZ_u)\calV$ and the eigenvalue problem $-y''=\lambda(my+\calZ_uy)$ is nonlocal. For a wave $y\approx\cos(\omega s+\phi)$ with slowly varying phase, the shift contributes $\beta(s)\cos(\omega d)$ on average, so the symbol of $M_m+\calZ_u$ is $p(s,\omega)=m(s)+2\bar\beta(s)\cos(\omega d)$ with $\bar\beta(s):=\tfrac12(\beta(s)+\beta(s-d))$. The symbol oscillates in $\omega$ with the fixed period $2\pi/d$ while the eigenvalue index runs through this period many times, and the Weyl count of the phase-space volume $\{(s,\omega):\omega^2<\lambda\,p(s,\omega)\}$ replaces $\sqrt m$ by the phase average of $\sqrt p$:
+\begin{equation}\label{eq:wkb2}
+m_{\rm eff}^{(2)}:=\Big(\frac1{\Tc}\int_0^{\Tc}\Big\langle\sqrt{m(s)+2\bar\beta(s)\cos\vartheta}\Big\rangle_\vartheta\dd s\Big)^2,
+\quad
+\Big\langle\sqrt{m+2b\cos\vartheta}\Big\rangle_\vartheta=\frac{2\sqrt{m+2\abs b}}{\pi}\,E\Big(\sqrt{\tfrac{4\abs b}{m+2\abs b}}\Big),
+\end{equation}
+with $E$ the complete elliptic integral of the second kind. The argument is admissible because \eqref{eq:dominance} gives $2\abs{\bar\beta}\le(1-\theta)m$. By Jensen's inequality $m_{\rm eff}^{(2)}\le m_{\rm eff}$, so the coupling lowers the Weyl constant and does not produce an oscillation in $k$. We do not prove this statement. The computation of Section~\ref{sec:numerics} agrees with it to within $1\%$ in a case where the correction is $5\%$.
+\end{remark}
+
+\section{The degenerate case}\label{sec:degenerate}
+
+\begin{proposition}[Compact normal operator]\label{prop:degenerate}
+Let $q\in W^{1,\infty}(\R)$ be compactly supported with $\int_\calO\abs q^2=0$. Then $\calC_u=\calJ_u$ is Hilbert--Schmidt, $\calW_u$ is compact, and $\mu_k(\calH_u)=o(k^{-2})$. If the normal equations \eqref{eq:reduced} do not have a solution $(y_0,c_\star)\in\Lt(\Ic)\times\R$, then $\norm{y_{r_t}}_{\Lt(\Ic)}\to\infty$ and $\norm{a_{r_t}}_{\Lt(\Ic)}\to\infty$ as $r_t\to0$.
+\end{proposition}
+
+\begin{proof}
+Without jumps and with $q=0$ a.e.\ on $\calO$, the multiplication and shift parts of $\calC_u$ vanish on $\calO\times I$ and $\calC_u=\calJ_u$. Since $(\calV a)(\Tc)=\int_{\Ic}a$ is a bounded functional on $\Lt(\Ic)$, $\calH_u=\calV^*\calW_u\calV+(\text{rank}\le2)$, and the bound $s_{3k-2}(\calV^*\calW_u\calV)\le\omega_k^{-2}s_k(\calW_u)=o(k^{-2})$ follows as in the proof of Proposition~\ref{prop:wkb}, and a perturbation of finite rank does not change the order of decay. Suppose $\norm{y_{r_n}}$ is bounded along a sequence $r_n\to0$. By minimality $\widehat J_{r_n}(y_{r_n})\le\widehat J_{r_n}(0)$, so $r_n\norm{y_{r_n}'}^2$ and, by \eqref{eq:Jhat}, $\norm{\Phi_u}\abs{y_{r_n}(\Tc)}$ are bounded. Extract $y_{r_n}\rightharpoonup y_*$ weakly in $\Lt(\Ic)$ and $y_{r_n}(\Tc)\to c_*$. For $v\in H^1_L(\Ic)$, the term $r_n\ip{y_{r_n}'}{v'}$ in \eqref{eq:EL} is bounded by $\sqrt{r_n}\,(r_n\norm{y_{r_n}'}^2)^{1/2}\norm{v'}\to0$, and every other term passes to the limit because $\calW_u$, $\phi_u$ and $\Phi_u$ are fixed. Hence $(y_*,c_*)$ satisfies the first equation of \eqref{eq:reduced} tested against $v$ and the second one, which contradicts the hypothesis. Finally $\norm{y_{r_t}}\le\Tc\norm{y_{r_t}'}=\Tc\norm{a_{r_t}}$ because $y_{r_t}(0)=0$.
+\end{proof}
+
+The two propositions describe two regimes, and $m$ determines which one occurs. When $m\ge m_{\min}>0$ there is a distinguished scale $\sqrt{r_t/m(0)}$, the control norm grows like $r_t^{-1/4}$, the fidelity converges to its infimum at rate $\sqrt{r_t}$, and the limit object is a measure with atoms. When $m\equiv0$ the problem does not have a scale, the control norm grows without a rate, and the fidelity converges without a rate because the Picard condition fails. For a smooth profile supported at positive distance from $\calO$ the kernel of $\calJ_u$ vanishes for delays shorter than that distance, and in the experiments the eigenvalues fall faster than any power. The mixed case, $m>0$ on part of the control window and $m=0$ on the rest, arises when $\Tc=T$ and the jump signals emitted late in the window no longer reach $\calO$. Neither proposition covers it, and it is the reason for taking $\Tc<T$ in Section~\ref{sec:numerics}.
+
+\section{The exactly solvable instance}\label{sec:model}
+
+In \cite{Adriazola2022} we solved the control problem
+\begin{equation}\label{eq:model}
+\min_{u(0)=u(\pi)=0}\int_0^\pi\Big(x+\frac12u^2+\frac\varepsilon2\dot u^2\Big)\dd t,\qquad \dot x=p,\quad \dot p=u-x,\quad x(0)=p(0)=0,
+\end{equation}
+in closed form. Its optimality condition is
+\begin{equation}\label{eq:model-EL}
+-\varepsilon\ddot u+u=\mu,\qquad \mu(t)=-\cos t-1,\qquad u(0)=u(\pi)=0 ,
+\end{equation}
+which is \eqref{eq:EL} with $\calW_u=I$, $f_u=\mu$, $r_t=\varepsilon$, and a Dirichlet condition at $t=\pi$ that $\mu(\pi)=0$ satisfies. The reduced solution is $y_0=\mu$ with $y_0(0)=-2$, the layer width is $\sqrt\varepsilon$, and the exact control is
+\begin{equation}\label{eq:model-exact}
+u_\varepsilon(t)=\frac{\operatorname{csch}(\pi/\sqrt\varepsilon)\big((\varepsilon+2)\sinh\frac{\pi-t}{\sqrt\varepsilon}+\varepsilon\sinh\frac t{\sqrt\varepsilon}\big)-\cos t-\varepsilon-1}{\varepsilon+1}.
+\end{equation}
+Expanding \eqref{eq:model-exact} for small $\varepsilon$ gives $u_\varepsilon=\mu+2e^{-t/\sqrt\varepsilon}+O(\varepsilon)$ uniformly on $[0,\pi]$, which is \eqref{eq:layer-y} with $m\equiv1$ and $\calK_u=0$. The remainder is $O(\varepsilon)$, smaller than the $O(\sqrt\varepsilon)$ of Theorem~\ref{thm:layer}, because the three sources of the $O(\delta)$ error in \eqref{eq:rho} are absent or smaller here. The coefficient $m$ is constant, $\calK_u$ vanishes, and the reduced solution is smooth and matches the right boundary condition, so that the corrections are the regular term $\varepsilon\mu''$ and a right layer of amplitude $\varepsilon$. Figure~\ref{fig:model} shows the layer forming. In \eqref{eq:model} the regularized variable is already the control, so the layer appears in $u$ and an impulse does not form. In the Maxwell problem the regularized variable $a$ is the derivative of the quantity that has the layer, and the same exponential becomes an impulse.
+
+\begin{figure}[t]
+\centering
+\input{figs/model_layer}
+\caption{Exact control \eqref{eq:model-exact} of the model problem for $\varepsilon=10^{-1},10^{-2},10^{-3},10^{-4}$ (black, darkest to lightest) and the reduced solution $\mu(t)=-\cos t-1$ (red, dashed). The layer at $t=0$ has width $\sqrt\varepsilon$ and amplitude $\abs{\mu(0)}=2$.}
+\label{fig:model}
+\end{figure}
+\section{Numerical verification}\label{sec:numerics}
+
+\subsection{Configuration}
+We take the parameters of the cloaking example in \cite{AntilCloaking2026}: $\sigma=0$, $T=7$, $\calO=[-8,-4]\cup[4,8]$, $\Omega_c=[-6,-0.5]\cup[0.5,6]$, and source $z_s(x,t)=\tfrac15\sin(2\pi t)e^{-20x^2}$. The computations use a periodic box $[-16,16)$, large enough that signals do not wrap around within the window. With a causal source that starts at $t=0$ the reduced primitive satisfies $y_0(0)=0$ automatically, because the field has not reached $\calO$ at $t=0$, and a layer does not form. To obtain the mismatch that Theorem~\ref{thm:layer} describes we use a switch-on scenario. The source runs for one window without control, we take the resulting fields as $(E_0,B_0)$, and the control switches on at $t=0$ while the source continues. The uncontrolled observed energy is then $J_0=\tfrac12\norm{d_s}^2=1.619\times10^{-2}$. The control window is $\Tc=2.4$ unless stated otherwise.
+
+The spatial profile is
+\begin{equation}\label{eq:profile}
+q(x)=\mathbf 1_{[0.5,1.5]}(x)+\tfrac12\big(1+\cos\tfrac{\pi(x-1.5)}{0.5}\big)\mathbf 1_{(1.5,2)}(x),
+\end{equation}
+a single unit jump at $\xi=0.5$, which lies on $\partial\Omega_c$, with a $C^1$ cosine taper (Figure~\ref{fig:geometry}). The profile vanishes inside $\calO$, so the jump is the sole contribution to $m$. The right-going step from $\xi=0.5$ reaches $[4,8]$ with delays between $3.5$ and $7.5$ and the left-going one reaches $[-8,-4]$ with delays between $4.5$ and $8.5$, so \eqref{eq:m} gives $\nu(s)=(3.5-s)+(2.5-s)$ and
+\begin{equation}\label{eq:m-example}
+m(s)=3-s\qquad\text{on }[0,\Tc],\qquad m_{\min}=0.6,\qquad m_{\rm eff}=\Big(\frac{2}{3\Tc}\big(3^{3/2}-0.6^{3/2}\big)\Big)^2=1.728 .
+\end{equation}
+Lemma~\ref{lem:inj2} applies with $x_1=4$, $\eta=1$, since $4+1-0.5\le T-\Tc=4.6$. With the full window $\Tc=T$ the same profile would give $m=0$ on $(3.5,7)$, the mixed case excluded from the theory, and this is the reason for the shorter control window.
+
+\begin{figure}[t]
+\centering
+\input{figs/geometry}
+\caption{Profile $q$ of \eqref{eq:profile} (black), source envelope $z_s(\cdot,t)/\max z_s$ scaled to height $0.2$ (red, dashed), observation region $\calO$ (shaded), and control region $\Omega_c$ (bars). The jump of $q$ at $x=0.5$ lies on $\partial\Omega_c$.}
+\label{fig:geometry}
+\end{figure}
+
+\subsection{Discretization and solves}
+The scheme is a characteristic shift on a grid with $\Delta x=\Delta t$: $R^{n+1}=S_+R^n+\Delta t\,f^n$, $L^{n+1}=S_-L^n+\Delta t\,f^n$, with $S_\pm$ the unit shifts and the source placed in the cell it occupies at the start of the step. The free propagation is exact and the scheme reproduces the representation \eqref{eq:RL} to rounding error. The temporal factor $a$ is defined on cell midpoints of $\Ic$ and $y$ on cell edges, $y_n=\Delta t\sum_{m\le n}a_m$. Since the impulse response of $\calA_u$ is invariant under time translation, we assemble the discrete Hessian $H$ and right-hand side $g=-A^*d_s$ explicitly in $O(N_t^2\abs\calO)$ operations as a Gram matrix of shifted impulse-response slices, normalized so that $\mu_k(H)$ approximates $\mu_k(\calH_u)$, and $W=V^{-*}HV^{-1}$ is a second difference of $H$. All quantities below come from direct dense solves: $y_0=W^{-1}f$, $a_{r}=(H+r_tI)^{-1}g$, and the full eigenvalue decomposition of $H$. The computations do not use a gradient iteration, so the results do not depend on an optimizer. Grids with $\Delta t=1/256,1/512,1/1024$ have $N_c=614,1229,2458$ temporal unknowns on the control window. The code is available from the author.
+
+\subsection{The multiplier}
+The diagonal of $W$ in the midpoint basis equals $m(s)$ up to the discretization of the compact part. At $\Delta t=1/1024$ the two agree to $0.3\%$ on the whole window (Figure~\ref{fig:m}), with $3.005$ against $3.000$ at $s=0$, $2.005$ against $2.000$ at $s=1$, $1.003$ against $1.000$ at $s=2$, and the deviation halves with each refinement. The jump formula is additive. Adding to \eqref{eq:profile} a $C^2$ bump $0.6(1-((x-5)/0.8)^2)^3_+$ inside $\calO$, with $\int_\calO q^2=0.196$, raises $m(0)$ to $3.196$ and the first diagonal entry of $W$ from $3.011$ to $3.212$ at $\Delta t=1/512$. Scaling the jump by $\jump q=\tfrac12,1,2$ gives $m(0)=0.75,3,12$, in the ratio $1:4:16$. The rank-one term of \eqref{eq:factor} is visible in the last diagonal entry of $W$, which is $\norm{\Phi_u}^2/\Delta t$ up to the $O(1)$ multiplier. On the three grids $\Delta t\,W_{N_cN_c}=1.015,\ 1.012,\ 1.011$, against $\norm{\Phi_u}^2=1.01$ computed from \eqref{eq:Phi}.
+
+\begin{figure}[t]
+\centering
+\input{figs/m_of_s}
+\caption{Diagonal of the discrete normal operator $W$ at $\Delta t=1/1024$ (gray, wide) and the formula $m(s)=3-s$ (red, dashed) for the profile \eqref{eq:profile}.}
+\label{fig:m}
+\end{figure}
+
+\subsection{The layer}
+For this configuration $y_0(0)=-0.0360$ and $\norm{y_0'}^2=0.081$. Figures~\ref{fig:collapse-y} and~\ref{fig:collapse-a} show the rescaled layer in $y$ and in $a$ at $\Delta t=1/1024$ for $r_t=10^{-2},\dots,10^{-5}$. In the variable $s/\delta$ with $\delta=\sqrt{r_t/m(0)}$ the curves collapse onto $e^{-s/\delta}$. The curve for $r_t=10^{-2}$ is visibly off because $\delta=0.058$ is not small compared with the scale on which $m$ and $y_0$ vary, and the remaining curves are close to the exponential over three decades of amplitude.
+
+\begin{figure}[t]
+\centering
+\input{figs/collapse_y}
+\caption{$(y_{r}-y_0)/(-y_0(0))$ against $s/\delta$, $\delta=\sqrt{r_t/m(0)}$, for $r_t=10^{-2},10^{-3},10^{-4},10^{-5}$ (black, darkest to lightest) at $\Delta t=1/1024$, and $e^{-s/\delta}$ (red, dashed).}
+\label{fig:collapse-y}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\input{figs/collapse_a}
+\caption{$\delta\,(a_{r}-y_0')/y_0(0)$ against $s/\delta$ for the same values of $r_t$ as in Figure~\ref{fig:collapse-y}, and $e^{-s/\delta}$ (red, dashed).}
+\label{fig:collapse-a}
+\end{figure}
+
+Table~\ref{tab:conv} reports two quantitative tests. The first is the width. Since the discrete control consists of cell averages, the first cell of $a_r$ is $a_r(0^+)=\frac{y_0(0)}{\Delta t}(1-e^{-\Delta t/\delta})$ if the layer is the exponential of Theorem~\ref{thm:layer}. Solving this relation for $\delta$ gives an estimate $\delta_a$ from the first cell alone, which remains meaningful when $\delta$ is a few cells wide. Table~\ref{tab:conv} reports $m(0)\delta_a^2/r_t$, which should tend to $1$, and for comparison the width $\delta_{\rm fit}$ from a least-squares fit of $\log\big((y_r-y_0)/(-y_0(0))\big)$ on the region where the layer exceeds $5\%$. The second test is the impulse mass
+\begin{equation}\label{eq:mass}
+M_r:=\int_0^{4\delta}\big(a_r-y_0'\big)\dd t,\qquad \frac{M_r}{y_0(0)}\to1-e^{-4}=0.982 ,
+\end{equation}
+which is the quantity that \eqref{eq:measure} describes and does not depend on whether the grid resolves the peak. Both tests behave as the theorem predicts. The width ratio is $1.07$ to $1.09$ at $r_t=10^{-3}$ on all three grids. The deviation is therefore independent of the grid, and its source is the $O(\delta)$ correction of \eqref{eq:layer-a}, whose size relative to the layer is of order $\delta/\abs{y_0(0)}=0.5$ at this $r_t$. The ratio falls to $1.02$ at $r_t=10^{-4}$ on the finest grid. Once $\delta$ drops below two cells the first-cell estimate degrades, as it must. The mass ratio is within $1\%$ of $0.982$ whenever $\delta\ge\Delta t/2$ and within $3\%$ beyond that. Table~\ref{tab:jscan} repeats the two tests for the three jump sizes at $\Delta t=1/512$. The width prefactor follows $m(0)^{-1/2}$ over a factor of $16$ in $m(0)$ (Figure~\ref{fig:width}), and the mass stays within $1\%$ of $y_0(0)(1-e^{-4})$ in every case where $\delta\ge\Delta t$ (Figure~\ref{fig:mass}).
+
+\begin{table}[t]
+\centering
+\caption{Width and impulse mass for the profile \eqref{eq:profile}. $\delta_a$ is the width inferred from the first cell of $a_r$, $\delta_{\rm fit}$ the log-linear fit (reported only when $\delta\ge4\Delta t$), and $M_r$ the impulse mass \eqref{eq:mass} whose predicted ratio is $0.982$.}
+\label{tab:conv}
+\input{figs/table_conv}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Jump-size scan at $\Delta t=1/512$, with the jump of $q$ at $x=0.5$ scaled to $\jump q=\tfrac12,1,2$.}
+\label{tab:jscan}
+\input{figs/table_jscan}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\input{figs/width_vs_r}
+\caption{Width $\delta_a$ against $r_t$ for $\Delta t=1/256$ (circles), $1/512$ (squares), $1/1024$ (triangles) and the prediction $\sqrt{r_t/m(0)}$ (red, dashed).}
+\label{fig:width}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\input{figs/mass_vs_r}
+\caption{Impulse mass $M_r/y_0(0)$ against $r_t$ for the three grids of Figure~\ref{fig:width} and the prediction $1-e^{-4}$ (red, dashed).}
+\label{fig:mass}
+\end{figure}
+
+\subsection{The switch-off layer}
+For the profile \eqref{eq:profile} the switch-off impulse is negligible. We read the reduced switch-off value from the last entry of the discrete $y_0=W^{-1}f$, which has the endpoint weight $\norm{\Phi_u}^2/\Delta t$, and $y_0(\Tc^-)$ from a quadratic extrapolation of the interior. The two agree to $0.3\%$ of $y_0(0)$ at $\Delta t=1/1024$, and the sign of their difference does not converge across the grids, so $\abs{c_{\Tc}}\le0.01\abs{c_0}$ within the accuracy of the extrapolation, and $y_r$ does not show a right layer. This is the first case of Remark~\ref{rem:right}. The control profile does not touch $\calO$, and the frozen profile that radiates after switch-off continues the last step that the control emitted.
+
+The profile with the bump inside $\calO$ is the second case. There $c_\star=0.00263$ while $y_0(\Tc^-)=-0.00923$, so the switch-off mass is $c_{\Tc}=c_\star-y_0(\Tc^-)=-0.634\,c_0$ on all three grids ($-0.633,-0.633,-0.634$), a switch-off impulse two thirds the size of the switch-on one and of the same sign. Figure~\ref{fig:switchoff} shows the right layer of $y_r$ in the variable $(\Tc-s)/\delta_T$ with $\delta_T=\sqrt{r_t/m(\Tc)}$, $m(\Tc)=0.796$. The log-linear fit of the layer gives $m(\Tc)\delta_{\rm fit}^2/r_t=0.67,\ 0.80,\ 0.93$ at $r_t=10^{-3},10^{-4},10^{-5}$, converging to $1$ more slowly than the switch-on layer does, and the mass $\int_{\Tc-4\delta_T}^{\Tc}(a_r-y_0')\dd t$ divided by $c_{\Tc}$ is $0.995,\ 0.995,\ 0.986,\ 0.983$ at $r_t=10^{-3},\dots,10^{-6}$ on the finest grid, against the prediction $1-e^{-4}=0.982$. The switch-off impulse is as sharp as the switch-on one. For this profile, which overlaps the observation region, a computation that reports the spike at $t=0$ alone omits an impulse two thirds as large.
+
+\begin{figure}[t]
+\centering
+\input{figs/switchoff}
+\caption{Switch-off layer $(y_r-y_0)/c_{\Tc}$ against $(\Tc-s)/\delta_T$, $\delta_T=\sqrt{r_t/m(\Tc)}$, for the profile with the bump inside $\calO$ at $r_t=10^{-3},10^{-4},10^{-5}$ (black, darkest to lightest), $\Delta t=1/1024$, and $e^{-(\Tc-s)/\delta_T}$ (red, dashed). The figure omits the last cell, where the discrete $y_0$ has the endpoint value $c_\star$.}
+\label{fig:switchoff}
+\end{figure}
+
+\subsection{The spectrum}
+Figure~\ref{fig:spectrum} shows the eigenvalues of $H$ at $\Delta t=1/1024$ with the Weyl law \eqref{eq:wkb}, $m_{\rm eff}=1.728$. Table~\ref{tab:spec} lists $\mu_k\omega_k^2/m_{\rm eff}$ at three resolutions. The ratio is within $3\%$ of $1$ for $40\le k\le320$ on the finest grid and the departure at large $k$ moves to larger $k$ as the grid becomes finer, as a discretization effect should. The departure at small $k$ is the $o(1)$ of \eqref{eq:wkb}. Since $m$ varies by a factor of $5$ across the window, the eigenvalues approach the leading Weyl term slowly.
+
+\begin{figure}[t]
+\centering
+\input{figs/spectrum}
+\caption{Eigenvalues $\mu_k$ of the temporal Hessian at $\Delta t=1/1024$ (dots) and the Weyl law $m_{\rm eff}/\omega_k^2$ (red, dashed).}
+\label{fig:spectrum}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{$\mu_k\omega_k^2/m_{\rm eff}$ for the profile \eqref{eq:profile}.}
+\label{tab:spec}
+\input{figs/table_spec}
+\end{table}
+
+\subsection{The degenerate profile}
+Replacing \eqref{eq:profile} by the $C^2$ profile
+\[
+q(x)=\big(1-((x-1.25)/0.75)^2\big)^3_+ ,
+\]
+which has the same support, does not jump in value or slope and does not overlap $\calO$, gives $m\equiv0$. Figure~\ref{fig:dichotomy} compares the two cases at $\Delta t=1/1024$. For \eqref{eq:profile} the control norm follows $\norm{a_r}\approx\norm{y_0'}+O(r_t^{-1/4})$ and the fidelity $J$ settles at $1.4479\times10^{-2}$ by $r_t=10^{-5}$, changing by less than $10^{-6}$ thereafter. For the smooth profile the eigenvalues fall below $10^{-9}$ by $k=40$ and below $10^{-11}$ by $k=80$ (Figure~\ref{fig:dichotomy-spectrum}), the control norm grows from $0.79$ to $2.27$ to $6.39$ at $r_t=10^{-4},10^{-5},10^{-6}$, faster than $r_t^{-1/4}$ and close to $r_t^{-1/2}$ at the end, while the fidelity moves from $1.4754\times10^{-2}$ to $1.4691\times10^{-2}$ to $1.4643\times10^{-2}$. This is the alternative of Proposition~\ref{prop:degenerate}. The reduced normal equations do not have a solution because $\calW_u$ is compact, and the regularized controls diverge while the fit improves without a rate.
+
+\begin{figure}[t]
+\centering
+\input{figs/dichotomy}
+\caption{$\norm{a_r}_{\Lt}$ against $r_t$ at $\Delta t=1/1024$ for the profile \eqref{eq:profile} (black) and for the smooth profile with $m\equiv0$ (gray, dashed).}
+\label{fig:dichotomy}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\input{figs/dichotomy_spectrum}
+\caption{Leading eigenvalues of $H$ for the two profiles of Figure~\ref{fig:dichotomy}.}
+\label{fig:dichotomy-spectrum}
+\end{figure}
+
+\subsection{Two jumps}
+For the echo experiment we use the full window $\Tc=T=7$, so that $\beta$ vanishes on $(\Tc-d,\Tc)$ and the origin is the one seed of the lattice, and the profile
+\begin{equation}\label{eq:profile2}
+q(x)=\mathbf 1_{[0.5,0.9)}(x)+\tfrac12\mathbf 1_{[0.9,1.5]}(x)+\tfrac14\big(1+\cos\tfrac{\pi(x-1.5)}{0.5}\big)\mathbf 1_{(1.5,2)}(x)+0.6\big(1-((x-5)/0.8)^2\big)^3_+ ,
+\end{equation}
+with jumps $\jump q_1=1$ at $\xi_1=0.5$ and $\jump q_2=-\tfrac12$ at $\xi_2=0.9$, separation $d=0.4$, and the bump inside $\calO$ that keeps $m\ge0.196$ on the whole window and gives injectivity through Lemma~\ref{lem:inj}. Here $m(0)=3.946$, $\beta(0)=-1.4$, and the dominance condition \eqref{eq:dominance} holds with $\theta=0.25$. On the grid the second jump is at $x=0.9004$, so the discrete lattice spacing is $d=0.4004$, and we use this value throughout.
+
+Figure~\ref{fig:echo} shows $y_r$ and $y_0$. The reduced primitive jumps at $d,2d,\dots$, as Lemma~\ref{lem:y0-two} predicts, and $y_r$ smooths each jump over a layer. The jumps measured from the discrete $y_0$ by one-sided linear extrapolation at $\Delta t=1/1024$ are $c_n/c_0=0.492,\ 0.242,\ 0.117,\ 0.055,\ 0.029$ for $n=1,\dots,5$. The tridiagonal system \eqref{eq:jump-system} predicts $0.489,\ 0.239,\ 0.116,\ 0.056,\ 0.027$ (Figure~\ref{fig:echo-jumps}). The agreement is within $1\%$ for the first four echoes, and the geometric bound $(1-\theta)^n$ of Lemma~\ref{lem:y0-two} holds with room to spare. The measured ratio between successive echoes is $0.49$, close to the one-step value $\abs{\beta(0)}/m(d)=0.41$ corrected by the back-coupling to the next echo.
+
+\begin{figure}[t]
+\centering
+\input{figs/echo}
+\caption{Primitive $y_r$ for the two-jump profile \eqref{eq:profile2} at $r_t=10^{-2}$ (gray) and $10^{-3}$ (black), and the reduced primitive $y_0$ (red, dashed), at $\Delta t=1/1024$, all normalized by $-y_0(0)$. The reduced primitive jumps at $s=d,2d,\dots$ with $d=0.4$.}
+\label{fig:echo}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\input{figs/echo_jumps}
+\caption{Echo amplitudes $\abs{c_{nd}/c_0}$ measured from the discrete $y_0$ (dots) and predicted by \eqref{eq:jump-system} (circles), with the bound $(1-\theta)^n$ of Lemma~\ref{lem:y0-two} (dashed).}
+\label{fig:echo-jumps}
+\end{figure}
+
+The layers are coupled, and the exponential ansatz fails quantitatively for them. The first-cell width estimate gives $m(0)\delta_a^2/r_t=1.17,\ 1.21,\ 1.28$ at $r_t=10^{-3},10^{-4},10^{-5}$ on the finest grid, a $20\%$ excess that does not decrease with $r_t$ or with the grid. The fast system \eqref{eq:fast} explains the excess. Its solution has $u_0'(0^+)=-0.909\,c_0$ in place of $-c_0$, and $1/0.909^2=1.21$. Figure~\ref{fig:echo-layer} compares the computed primary layer at $r_t=10^{-4}$ with $u_0$ and with $c_0e^{-\tau}$, and Figure~\ref{fig:echo-layer1} does the same at the first echo, where the uncoupled ansatz would be the two-sided exponential $\tfrac12c_1\operatorname{sgn}(\tau)e^{-\abs\tau}$. Measured in $L^2$ over $\abs{s-t_n}\le5\delta$, excluding the three cells on either side of the lattice point where the discrete $y_0$ smears its jump, the relative error of the coupled profiles is $0.2\%$ at the primary layer and $0.9\%$ at the first echo for $r_t=10^{-4}$, against $17\%$ and $69\%$ for the exponential ansatz. The predicted primary impulse mass over $(0,4\delta)$ is $(1-u_0(4)/c_0)\,c_0=0.962\,c_0$, and the computed values are $0.967,\ 0.964,\ 0.968$ at $r_t=10^{-3},10^{-4},10^{-5}$.
+
+\begin{figure}[t]
+\centering
+\input{figs/echo_layer}
+\caption{Primary layer $(y_r-y_0)/(-y_0(0))$ of the two-jump profile at $r_t=10^{-4}$, $\Delta t=1/1024$ (black), the coupled profile $u_0/c_0$ of Theorem~\ref{thm:profiles} (red, dashed), and the exponential $e^{-\tau}$ of the one-jump theory (gray, dotted).}
+\label{fig:echo-layer}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\input{figs/echo_layer1}
+\caption{First echo layer of the two-jump profile at $r_t=10^{-4}$, $\Delta t=1/1024$ (black), the coupled profile $u_d/c_0$ (red, dashed), and the uncoupled two-sided exponential with the same jump (gray, dotted).}
+\label{fig:echo-layer1}
+\end{figure}
+
+For the spectrum, the ratio $\mu_k\omega_k^2/m_{\rm eff}$ with $m_{\rm eff}$ computed from $m$ alone is $0.959,\ 0.949,\ 0.969$ at $k=160,320,640$ on the finest grid, a systematic deficit. With the phase-averaged constant \eqref{eq:wkb2}, $m_{\rm eff}^{(2)}=0.954\,m_{\rm eff}$, the ratios become $1.005,\ 0.995,\ 1.016$, and they do not oscillate in $k$.
+
+\section{Consequences for computation}\label{sec:consequences}
+
+\subsection{What the optimizer does to $m$}\label{sec:joint}
+When we also optimize $u$, with the split penalty $\tfrac{r_x}2\norm u^2+\tfrac{r_t}2\norm a^2$ of \cite{AntilCloaking2026}, the question is which of the two channels in \eqref{eq:m} the optimized profile uses. We minimized the factored problem by alternating direct solves in $u$ and $a$ on the grid $\Delta t=1/128$, each inner solve by conjugate gradients on the normal equations with matrix-free forward and adjoint sweeps, with the gauge rebalancing of Section~\ref{sec:gauge} after every sweep, from a randomly perturbed constant initial profile, until the cost was stationary to seven digits. Table~\ref{tab:joint} reports the normalized profile $\widehat u=u/\norm u$. The optimized profile stays in the observation region. A fifth of its mass lies in $\calO\cap\Omega_c$ in every run, and it jumps at $\pm0.5$ in every run and at $\pm6$ when the control window is short. How the two channels of \eqref{eq:m} share $m(0)$ depends on the regularization. At $r_xr_t=10^{-8}$ they are comparable. At $r_xr_t=10^{-6}$ the profile develops jumps of order one at $\partial\Omega_c$, to which the $L^2$ penalty on $u$ is insensitive, and the jump channel contributes $98\%$ of $m(0)$. Reporting the overlap alone, as suggested in \cite{Adriazola2022}, would underestimate $m(0)$ by a third in the first case and by a factor of forty in the second, and would miss the dependence of the layer on the discretization of $\partial\Omega_c$ entirely. The computation of the principal coefficient of an optimized factored control must use both terms of \eqref{eq:m}. The table also shows that the factored problem depends on $r_x$ and $r_t$ through their product $r_xr_t$, a consequence of the gauge invariance of Section~\ref{sec:gauge}. The runs with $(r_x,r_t)=(10^{-4},10^{-4})$ and $(10^{-3},10^{-5})$ produce the same normalized profile to three digits.
+
+\begin{table}[t]
+\centering
+\caption{Optimized normalized profiles $\widehat u$ of the factored problem at $\Delta t=1/128$: overlap with the observation region, jump contribution $\tfrac12\sum_j\jump{\widehat u}_j^2\nu_j(0)$ to $m(0)$, total $m(0)$, and the magnitudes of the jumps at $\partial\Omega_c$.}
+\label{tab:joint}
+\begin{tabular}{l l r r r l}
+\hline
+$\Tc$ & $(r_x,r_t)$ & $\int_{\calO\cap\Omega_c}\widehat u^2$ & jumps & $m(0)$ & $\abs{\jump{\widehat u}}$ at $\pm0.5$, $\pm6$ \\
+\hline
+$2.4$ & $(10^{-4},10^{-4})$ & 0.196 & 0.099 & 0.295 & 0.10, 0.09; 0.11, 0.10 \\
+$2.4$ & $(10^{-3},10^{-5})$ & 0.196 & 0.099 & 0.295 & 0.10, 0.09; 0.11, 0.10 \\
+$2.4$ & $(10^{-3},10^{-3})$ & 0.194 & 8.148 & 8.342 & 1.14, 0.97; 0.55, 0.64 \\
+$7$ & $(10^{-4},10^{-4})$ & 0.200 & 0.210 & 0.410 & 0.20, 0.18; 0.02, 0.00 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Resolution}
+The first-cell amplitude of $a_r$ is $\frac{y_0(0)}{\Delta t}(1-e^{-\Delta t/\delta})$. For $\delta\gg\Delta t$ this is $y_0(0)/\delta$, the amplitude of Theorem~\ref{thm:layer}, and for $\delta\ll\Delta t$ it saturates at $y_0(0)/\Delta t$ and becomes a grid artifact. The peak height of a computed temporal control therefore depends on the grid, while the impulse mass \eqref{eq:mass} and the width do not, and Table~\ref{tab:conv} shows that the mass stays within $3\%$ of its limit even when $\delta<\Delta t$. A gradient method on the unfactored problem, with an $L^2$ or an $H^1$ gradient \cite{vonWinckelBorzi2008}, meets the same layer through the eigenvalues of $H$ near $r_t$ and needs $\delta/\Delta t$ cells to resolve the crossover. The iteration counts that grow as $r_t$ decreases, reported in \cite{Adriazola2022} for the model problem, measure this resolution requirement.
+
+\subsection{Gauge of the factored control}\label{sec:gauge}
+The product $u(x)a(t)$ is invariant under $u\mapsto cu$, $a\mapsto c^{-1}a$. The split penalty is not, and at every stationary point of the factored problem
+\begin{equation}\label{eq:balance}
+r_x\norm u_{\Lt(\Omega_c)}^2=r_t\norm a_{\Lt(\Ic)}^2 ,
+\end{equation}
+by differentiating $\tfrac{r_xc^2}2\norm u^2+\tfrac{r_tc^{-2}}2\norm a^2$ in $c$ at $c=1$. Thus $\norm a/\norm u=\sqrt{r_x/r_t}$, and the raw temporal factor grows as $r_t$ decreases for a reason unrelated to the layer. Comparisons across $r_t$ must use the normalized variables $\widehat u=u/\norm u$, $\widehat a=\norm u\,a$. The identity \eqref{eq:balance} is also a useful convergence check for alternating minimization, which approaches the gauge direction slowly unless we apply the rescaling $c=(r_t\norm a^2/r_x\norm u^2)^{1/4}$ after each sweep. With it, the runs of Section~\ref{sec:joint} satisfy \eqref{eq:balance} to four digits.
+
+\subsection{Source placement in the forward scheme}
+A symmetric splitting $R^{n+1}=S_+(R^n+\tfrac{\Delta t}2f^n)+\tfrac{\Delta t}2f^n$ averages the impulse response over two cells. For a jump profile this damps the Nyquist mode of $a$ and halves the discrete diagonal of $W$ at the grid scale. For the profile \eqref{eq:profile} at $\Delta t=1/512$ the first diagonal entry of $W$ is $1.72$ with the symmetric placement against $3.011$ with the upwind placement and $m(0)=3$, and at $s=1$ and $s=2$ the symmetric values are $1.01$ and $0.51$ against $2$ and $1$, and the discrete $y_0=W^{-1}f$ has a checkerboard pattern. The upwind placement used in Section~\ref{sec:numerics} reproduces $m(s)$ to $0.3\%$. When the layer is a few cells wide, the choice of source placement enters the measured width at leading order.
+
+\section{Conclusion}
+
+An $L^2$ Tikhonov penalty on a causal control is an $H^1$ penalty on its primitive, and the normal operator of the primitive is a multiplication operator plus a compact part, plus a shift for every pair of discontinuities of the spatial profile. We compute the multiplier from the profile, through its overlap with the observation region and the squares of its jumps, each weighted by the length of the observation region that the signal of that jump reaches. A positive multiplier produces a switch-on layer of width $\sqrt{r_t/m(0)}$ with an impulse of mass $y_0(0)$, a switch-off layer of width $\sqrt{r_t/m(\Tc)}$ with an impulse of mass $c_\star-y_0(\Tc^-)$ whenever the switch-off value $c_\star$ that minimizes the fidelity differs from the deposited charge $y_0(\Tc^-)$, a Hessian spectrum with the Weyl law, and a fidelity that converges at rate $\sqrt{r_t}$. A second discontinuity makes the reduced primitive discontinuous on a lattice seeded by the two switching times, turns the two impulses into a geometrically decaying train, and couples the layers so that their shapes are no longer exponentials. A vanishing multiplier does not produce any of these, and the regularized controls diverge. Direct solves on a switch-on cloaking problem agree with each of these statements.
+
+The analysis has limits that we want to state plainly. The two-jump theory needs the dominance condition \eqref{eq:dominance}. It holds in our configuration with $\theta=0.25$, but we do not know what happens when it fails, and our argument then does not give the coercivity of $\calW_u$. We exclude the mixed case in which $m$ vanishes on part of the control window, which is the case of a control window as long as the observation window. We expect the layer at $t=0$ to persist there, but the late part of the control is in the degenerate regime and the two parts interact through $\calK_u$. We derive the Weyl law with two jumps formally and check it numerically, and we do not prove it. We compute the switch-off impulse and do not interpret it beyond Remark~\ref{rem:right}. A criterion in terms of the geometry alone for when it vanishes, as it nearly does for the profile \eqref{eq:profile}, would be useful.
+
+The argument uses the one-dimensional structure in one place. The characteristic representation \eqref{eq:RL} makes the observed field a function of $x\mp t$, which turns a jump of $q$ into a delayed multiplication. In higher dimensions the leading singularity of the fundamental solution has the same role, and the analogue of $m(s)$ is the energy radiated into $\calO$ at order zero by the singular support of $\operatorname{curl}u$ on $\partial\Omega_{\rm ctrl}$. Working this out for the curl-lifted control of \cite{AntilCloaking2026}, where $\Omega_{\rm obs}$ and $\Omega_{\rm ctrl}$ are disjoint and the boundary of the control region is the one zeroth-order channel, is the next problem.
+
+\section*{Acknowledgments}
+The author thanks Harbir Antil and Denis Ridzal for discussions of the cloaking problem.
+
+\begin{thebibliography}{99}
+\bibitem{Adriazola2022} J.~Adriazola, On the role of Tikhonov regularizations in standard optimization problems, arXiv:2207.01139 (2022).
+\bibitem{AdriazolaGoodman2022a} J.~Adriazola and R.~H.~Goodman, Optimal control approach to gradient-index design for beam reshaping, J.~Opt.~Soc.~Am.~A 39 (2022) 907.
+\bibitem{AntilCloaking2026} H.~Antil, Y.~Owusu-Agyemang, R.~Khandelwal, J.~Adriazola, and D.~Ridzal, Structure-preserving optimal control of Maxwell's equations with applications to source cloaking, arXiv:2605.00212 (2026).
+\bibitem{BirmanSolomyak} M.~S.~Birman and M.~Z.~Solomyak, Spectral Theory of Self-Adjoint Operators in Hilbert Space, Reidel, Dordrecht, 1987.
+\bibitem{CourantHilbert} R.~Courant and D.~Hilbert, Methods of Mathematical Physics, Vol.~I, Interscience, New York, 1953.
+\bibitem{EnglHankeNeubauer} H.~W.~Engl, M.~Hanke, and A.~Neubauer, Regularization of Inverse Problems, Kluwer, Dordrecht, 1996.
+\bibitem{Francis1979} B.~A.~Francis, The optimal linear-quadratic time-invariant regulator with cheap control, IEEE Trans.~Automat.~Control 24 (1979) 616--621.
+\bibitem{HalmosSunder} P.~R.~Halmos and V.~S.~Sunder, Bounded Integral Operators on $L^2$ Spaces, Springer, Berlin, 1978.
+\bibitem{Hormander} L.~H\"ormander, The Analysis of Linear Partial Differential Operators I, 2nd ed., Springer, Berlin, 1990.
+\bibitem{Hansen1998} P.~C.~Hansen, Rank-Deficient and Discrete Ill-Posed Problems, SIAM, Philadelphia, 1998.
+\bibitem{JamesonOMalley1975} A.~Jameson and R.~E.~O'Malley, Jr., Cheap control of the time-invariant regulator, Appl.~Math.~Optim.\ 1 (1975) 337--354.
+\bibitem{KokotovicKhalilOReilly} P.~V.~Kokotovi\'c, H.~K.~Khalil, and J.~O'Reilly, Singular Perturbation Methods in Control: Analysis and Design, Academic Press, London, 1986.
+\bibitem{KunischTrautmannVexler2016} K.~Kunisch, P.~Trautmann, and B.~Vexler, Optimal control of the undamped linear wave equation with measure valued controls, SIAM J.~Control Optim.\ 54 (2016) 1212--1244.
+\bibitem{Lamm2000} P.~K.~Lamm, A survey of regularization methods for first-kind Volterra equations, in: Surveys on Solution Methods for Inverse Problems, Springer, Vienna, 2000, pp.~53--82.
+\bibitem{OMalleyJameson1975} R.~E.~O'Malley, Jr.\ and A.~Jameson, Singular perturbations and singular arcs, Part I, IEEE Trans.~Automat.~Control 20 (1975) 218--226.
+\bibitem{Tikhonov1963} A.~N.~Tikhonov, Solution of incorrectly formulated problems and the regularization method, Soviet Math.~Dokl.\ 4 (1963) 1035--1038.
+\bibitem{TikhonovArsenin} A.~N.~Tikhonov and V.~Y.~Arsenin, Solutions of Ill-Posed Problems, Winston, Washington, 1977.
+\bibitem{vonWinckelBorzi2008} G.~von Winckel and A.~Borz\`i, Computational techniques for a quantum control problem with $H^1$-cost, Inverse Problems 24 (2008) 034007.
+\end{thebibliography}
+
+\end{document}

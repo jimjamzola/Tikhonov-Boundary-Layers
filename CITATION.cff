@@ -1,0 +1,65 @@
+cff-version: 1.2.0
+message: >-
+  If you use this manuscript or its code, please cite the manuscript as below.
+type: software
+title: >-
+  Boundary layers and impulsive limits of Tikhonov-regularized causal
+  controls: manuscript and code
+abstract: >-
+  Working manuscript on Tikhonov regularization of a causal control for the
+  one-dimensional Maxwell equations, with the code for its numerical tests.
+  As the regularization parameter tends to zero, the optimal control develops
+  boundary layers at the switch-on and switch-off times and converges to a
+  measure with point masses. The paper computes the width and mass of each
+  layer from the geometry of the control profile and the observation region.
+  The manuscript has not been peer reviewed.
+version: "2026-11-29"
+authors:
+  - family-names: Adriazola
+    given-names: Jimmie
+    email: jimmie.adriazola@asu.edu
+    affiliation: >-
+      School of Mathematical and Statistical Sciences, Arizona State
+      University
+date-released: "2026-11-29"
+license: CC-BY-4.0
+repository-code: "https://github.com/jimjamzola/Tikhonov-Boundary-Layers"
+url: "https://github.com/jimjamzola/Tikhonov-Boundary-Layers"
+keywords:
+  - Tikhonov regularization
+  - optimal control
+  - boundary layers
+  - cheap control
+  - Maxwell equations
+  - source cloaking
+  - impulsive controls
+preferred-citation:
+  type: unpublished
+  title: Boundary layers and impulsive limits of Tikhonov-regularized causal controls
+  authors:
+    - family-names: Adriazola
+      given-names: Jimmie
+      affiliation: Arizona State University
+  year: 2026
+  month: 11
+  notes: Working manuscript, 29 November 2026
+  url: "https://github.com/jimjamzola/Tikhonov-Boundary-Layers/blob/main/paper/main.pdf"
+references:
+  - type: unpublished
+    title: >-
+      Structure-preserving optimal control of Maxwell's equations with
+      applications to source cloaking
+    authors:
+      - family-names: Antil
+        given-names: Harbir
+      - family-names: Owusu-Agyemang
+        given-names: Yaw
+      - family-names: Khandelwal
+        given-names: Rohit
+      - family-names: Adriazola
+        given-names: Jimmie
+      - family-names: Ridzal
+        given-names: Denis
+    year: 2026
+    notes: "arXiv:2605.00212"
+    url: "https://arxiv.org/abs/2605.00212"

@@ -1,0 +1,20 @@
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Computed runs (several hundred MB at the finest grid)
+code/runs/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

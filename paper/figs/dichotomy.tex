@@ -1,0 +1,6 @@
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth,height=0.4\textwidth,xmode=log,ymode=log,xlabel={$r_t$},ylabel={$\lVert a_r\rVert_{L^2}$}]
+\addplot[black,thick,mark=*,mark size=1.6pt] coordinates {(0.01,0.227217) (0.001,0.325743) (0.0001,0.434314) (1e-05,0.648648) (1e-06,0.967025)};
+\addplot[black!50,dashed,thick,mark=square*,mark size=1.6pt] coordinates {(0.01,0.22272) (0.001,0.362204) (0.0001,0.785938) (1e-05,2.2735) (1e-06,6.38618)};
+\end{axis}
+\end{tikzpicture}
